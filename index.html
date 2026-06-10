@@ -1,0 +1,2504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🌿 中医健康管理日志</title>
+<script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #fdf8f4;
+  --card-bg: #ffffff;
+  --primary: #8B4513;
+  --primary-light: #A0522D;
+  --accent: #2E8B57;
+  --accent-light: #3CB371;
+  --warn: #CD853F;
+  --text: #333333;
+  --text-light: #666666;
+  --border: #e8d5c4;
+  --shadow: 0 2px 12px rgba(139, 69, 19, 0.08);
+  --radius: 12px;
+  --red: #c0392b;
+  --pink: #e91e63;
+  --blue: #2980b9;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(139, 69, 19, 0.03) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 80%, rgba(46, 139, 87, 0.03) 0%, transparent 50%);
+}
+
+/* Header */
+.header {
+  background: linear-gradient(135deg, #5D3A1A 0%, #8B6914 40%, #6B8E23 100%);
+  color: white;
+  padding: 20px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 16px rgba(0,0,0,0.15);
+  position: sticky; top: 0; z-index: 100;
+}
+.header h1 { font-size: 24px; font-weight: 600; letter-spacing: 2px; }
+.header h1 .icon { margin-right: 8px; }
+.header .date-display { font-size: 14px; opacity: 0.9; }
+
+/* Navigation */
+.nav {
+  background: var(--card-bg);
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  position: sticky; top: 68px; z-index: 99;
+  overflow-x: auto;
+  box-shadow: var(--shadow);
+}
+.nav button {
+  flex: 0 0 auto;
+  padding: 14px 24px;
+  border: none; background: none;
+  font-size: 15px; cursor: pointer;
+  color: var(--text-light);
+  border-bottom: 3px solid transparent;
+  transition: all 0.25s;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.nav button:hover { color: var(--primary); background: #fdf5ee; }
+.nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+
+/* Main container */
+.container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+/* Tab content */
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+}
+.card h2 {
+  font-size: 18px; color: var(--primary);
+  margin-bottom: 16px; padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+}
+.card h3 { font-size: 16px; color: var(--primary-light); margin: 16px 0 10px; }
+
+/* Form elements */
+.form-group { margin-bottom: 14px; }
+.form-group label {
+  display: block; font-size: 14px; font-weight: 600;
+  color: var(--text-light); margin-bottom: 4px;
+}
+.form-group label .required { color: var(--red); margin-left: 2px; }
+.form-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.form-row .form-group { flex: 1; min-width: 160px; }
+
+input[type="text"], input[type="number"], input[type="date"], select, textarea {
+  width: 100%; padding: 10px 14px;
+  border: 1.5px solid var(--border); border-radius: 8px;
+  font-size: 14px; font-family: inherit;
+  background: #fefcf9; color: var(--text);
+  transition: border-color 0.2s;
+}
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(139, 69, 19, 0.08);
+}
+textarea { resize: vertical; min-height: 80px; }
+
+.btn {
+  padding: 10px 24px; border: none; border-radius: 8px;
+  font-size: 15px; cursor: pointer; font-weight: 600;
+  transition: all 0.2s; font-family: inherit;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: #6B3410; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139,69,19,0.3); }
+.btn-accent { background: var(--accent); color: white; }
+.btn-accent:hover { background: #236B43; }
+.btn-outline { background: white; color: var(--primary); border: 2px solid var(--primary); }
+.btn-outline:hover { background: #fdf5ee; }
+.btn-danger { background: #e74c3c; color: white; }
+.btn-danger:hover { background: #c0392b; }
+.btn-sm { padding: 6px 14px; font-size: 13px; }
+
+/* Tags / Badges */
+.badge {
+  display: inline-block; padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+.badge-warn { background: #fff3e0; color: #e65100; }
+.badge-info { background: #e3f2fd; color: #1565c0; }
+.badge-success { background: #e8f5e9; color: #2e7d32; }
+.badge-danger { background: #ffebee; color: #c62828; }
+
+/* Blood pressure display */
+.bp-display {
+  display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 700;
+}
+.bp-display .bp-sys { color: #c0392b; }
+.bp-display .bp-dia { color: #2980b9; }
+.bp-display .bp-sep { color: #999; font-size: 20px; }
+.bp-display .bp-unit { font-size: 14px; color: #999; font-weight: 400; }
+.bp-status { margin-top: 8px; font-size: 14px; }
+
+/* Treatment cards */
+.treatment-card {
+  background: linear-gradient(135deg, #fefcf9, #fdf5ee);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.treatment-card.acupuncture { border-left-color: #e74c3c; }
+.treatment-card.moxibustion { border-left-color: #e67e22; }
+.treatment-card.guasha { border-left-color: #8e44ad; }
+.treatment-card.medicine { border-left-color: #2980b9; }
+.treatment-card.prescription { border-left-color: #27ae60; }
+.treatment-card h3 { margin-top: 0; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+
+/* Review section */
+.review-card {
+  background: #fefcf9;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.review-card .stars { color: #f39c12; font-size: 18px; letter-spacing: 2px; }
+
+/* History table */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { background: #fdf5ee; padding: 10px 12px; text-align: left; font-weight: 600; color: var(--primary); border-bottom: 2px solid var(--border); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+tr:hover td { background: #fefcf9; }
+
+/* Chart container */
+.chart-container { position: relative; height: 300px; margin: 16px 0; }
+
+/* Info alert */
+.alert {
+  padding: 14px 18px; border-radius: 8px; margin-bottom: 16px;
+  font-size: 14px; line-height: 1.6;
+}
+.alert-info { background: #e3f2fd; border-left: 4px solid #2980b9; color: #0d47a1; }
+.alert-warn { background: #fff3e0; border-left: 4px solid #e65100; color: #bf360c; }
+.alert-success { background: #e8f5e9; border-left: 4px solid #2e7d32; color: #1b5e20; }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 40px; color: #bbb; }
+.empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+
+/* TCM tag list */
+.tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.tag {
+  display: inline-block; padding: 4px 12px;
+  background: #fdf5ee; color: var(--primary);
+  border-radius: 16px; font-size: 13px; border: 1px solid var(--border);
+}
+
+/* Print styles */
+@media print {
+  .nav, .header, button { display: none !important; }
+  .card { break-inside: avoid; box-shadow: none; }
+}
+
+/* Mobile */
+@media (max-width: 640px) {
+  .header { padding: 14px 16px; }
+  .header h1 { font-size: 18px; }
+  .nav button { padding: 10px 16px; font-size: 13px; }
+  .container { padding: 12px 10px; }
+  .card { padding: 16px; }
+  .bp-display { font-size: 22px; }
+  .form-row { flex-direction: column; }
+}
+
+/* API Settings */
+.settings-btn { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-family: inherit; transition: all 0.2s; margin-left: 12px; }
+.settings-btn:hover { background: rgba(255,255,255,0.35); }
+.modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 200; justify-content: center; align-items: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: white; border-radius: 16px; padding: 28px; max-width: 520px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.3); }
+.modal h3 { color: var(--primary); margin-bottom: 16px; font-size: 18px; }
+.modal .close-btn { float: right; background: none; border: none; font-size: 22px; cursor: pointer; color: #999; }
+.modal .close-btn:hover { color: #333; }
+
+/* AI result */
+.ai-badge { display: inline-block; background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; margin-left: 6px; vertical-align: middle; }
+.ai-result-card { background: linear-gradient(135deg, #f8f9ff, #fdf8f4); border: 2px solid #667eea; border-radius: 12px; padding: 20px; margin: 16px 0; position: relative; }
+.ai-result-card .ai-label { position: absolute; top: -12px; left: 20px; background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 4px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid #e0e0e0; border-top-color: #667eea; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 8px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ai-error { background: #fff5f5; border: 1px solid #fecaca; border-left: 4px solid #ef4444; padding: 14px; border-radius: 8px; color: #991b1b; margin: 12px 0; }
+.code-block { background: #1e1e2e; color: #cdd6f4; padding: 14px; border-radius: 8px; overflow-x: auto; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 13px; white-space: pre-wrap; margin: 8px 0; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1><span class="icon">🌿</span>中医健康管理日志</h1>
+  <div style="display:flex;align-items:center;gap:8px;">
+    <div class="date-display" id="currentDate"></div>
+    <button class="settings-btn" onclick="openSettings()" title="AI API 设置">⚙️ API设置</button>
+  </div>
+</div>
+
+<!-- Navigation -->
+<div class="nav" id="nav">
+  <button class="active" data-tab="profile">📋 个人档案</button>
+  <button data-tab="log">📝 每日记录</button>
+  <button data-tab="treatment">💊 调理方案</button>
+  <button data-tab="review">⭐ 方案点评</button>
+  <button data-tab="history">📊 历史记录</button>
+  <button data-tab="chart">📈 趋势图表</button>
+</div>
+
+<!-- Main Content -->
+<div class="container">
+
+  <!-- ==================== TAB 1: 个人档案 ==================== -->
+  <div class="tab-content active" id="tab-profile">
+    <div class="card">
+      <h2>👤 基本信息</h2>
+      <form id="profileForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>姓名 <span class="required">*</span></label>
+            <input type="text" id="name" placeholder="请输入姓名" required>
+          </div>
+          <div class="form-group">
+            <label>年龄 <span class="required">*</span></label>
+            <input type="number" id="age" min="1" max="120" placeholder="请输入年龄" required>
+          </div>
+          <div class="form-group">
+            <label>性别 <span class="required">*</span></label>
+            <select id="gender" required>
+              <option value="">请选择</option>
+              <option value="female">女</option>
+              <option value="male">男</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row" id="femaleFields" style="display:none">
+          <div class="form-group">
+            <label>月经状态</label>
+            <select id="menstrualStatus">
+              <option value="">请选择</option>
+              <option value="regular">规律</option>
+              <option value="irregular">不规律</option>
+              <option value="perimenopause" selected>围经期（更年期前后）</option>
+              <option value="menopause">已绝经</option>
+              <option value="postmenopause">绝经后</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>末次月经日期</label>
+            <input type="date" id="lastMenstrualDate">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>联系电话</label>
+            <input type="text" id="phone" placeholder="请输入联系电话">
+          </div>
+          <div class="form-group">
+            <label>紧急联系人</label>
+            <input type="text" id="emergencyContact" placeholder="紧急联系人">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>既往病史</label>
+          <textarea id="medicalHistory" rows="2" placeholder="如：高血压、糖尿病、心脏病等"></textarea>
+        </div>
+        <div class="form-group">
+          <label>过敏史</label>
+          <textarea id="allergy" rows="2" placeholder="药物、食物过敏史"></textarea>
+        </div>
+
+        <!-- Baseline TCM Diagnosis -->
+        <h3 style="color:var(--primary); margin:20px 0 12px; font-size:16px;">🔍 中医四诊基线（用于对比观察调理效果）</h3>
+
+        <h4 style="font-size:14px; color:var(--text-light); margin:12px 0 8px;">👅 舌诊基线</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>舌质颜色</label>
+            <select id="baselineTongueBody">
+              <option value="">请选择</option>
+              <option value="pale">淡白</option>
+              <option value="paleRed">淡红（正常）</option>
+              <option value="red">红</option>
+              <option value="crimson">绛红</option>
+              <option value="darkRed">暗红</option>
+              <option value="purple">紫暗/有瘀斑</option>
+              <option value="paleFat">淡白胖大</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌体形态</label>
+            <select id="baselineTongueShape">
+              <option value="">请选择</option>
+              <option value="swollen">胖大</option>
+              <option value="teethMarked">齿痕舌</option>
+              <option value="thin">瘦薄</option>
+              <option value="cracked">裂纹舌</option>
+              <option value="deviated">歪斜舌</option>
+              <option value="normal">正常</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌苔颜色</label>
+            <select id="baselineCoatingColor">
+              <option value="">请选择</option>
+              <option value="white">白</option>
+              <option value="thinWhite">薄白</option>
+              <option value="yellow">黄</option>
+              <option value="gray">灰</option>
+              <option value="black">黑</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌苔厚度/质地</label>
+            <select id="baselineCoatingThickness">
+              <option value="">请选择</option>
+              <option value="thin">薄</option>
+              <option value="thick">厚</option>
+              <option value="greasy">腻</option>
+              <option value="slimy">滑</option>
+              <option value="dry">燥</option>
+              <option value="peeled">剥落</option>
+              <option value="geographic">地图舌</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>舌下络脉</label>
+          <select id="baselineSublingualVein">
+            <option value="">请选择</option>
+            <option value="normal">正常（不粗张，色淡紫）</option>
+            <option value="distended">怒张增粗</option>
+            <option value="darkPurple">色紫暗</option>
+            <option value="tortuous">迂曲</option>
+          </select>
+        </div>
+
+        <h4 style="font-size:14px; color:var(--text-light); margin:12px 0 8px;">🫀 脉诊基线</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>脉位（深浅）</label>
+            <select id="baselinePulseDepth">
+              <option value="">请选择</option>
+              <option value="floating">浮脉（轻取即得）</option>
+              <option value="middle">中取</option>
+              <option value="deep">沉脉（重按始得）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>脉数（快慢）</label>
+            <select id="baselinePulseRate">
+              <option value="">请选择</option>
+              <option value="slow">迟脉（一息三至以下，&lt;60次/分）</option>
+              <option value="normal">中速（一息四至，60-80次/分）</option>
+              <option value="rapid">数脉（一息五至以上，&gt;90次/分）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>脉形（宽窄）</label>
+            <select id="baselinePulseShape">
+              <option value="">请选择</option>
+              <option value="thready">细脉（脉管细小）</option>
+              <option value="normal">适中</option>
+              <option value="wide">洪大脉（脉管宽大）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>脉势（力度）</label>
+            <select id="baselinePulseForce">
+              <option value="">请选择</option>
+              <option value="weak">无力/虚</option>
+              <option value="normal">适中</option>
+              <option value="forceful">有力/实</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>脉象特征（可多选）</label>
+            <div class="tag-list" id="baselinePulseTags">
+              <span class="tag selectable" data-pulse="slippery">滑脉（如珠走盘）</span>
+              <span class="tag selectable" data-pulse="choppy">涩脉（往来艰涩）</span>
+              <span class="tag selectable" data-pulse="wiry">弦脉（如按琴弦）</span>
+              <span class="tag selectable" data-pulse="soft">濡脉（浮而细软）</span>
+              <span class="tag selectable" data-pulse="weakPulse">弱脉（沉而细软）</span>
+              <span class="tag selectable" data-pulse="intermittent">代脉（止有定数）</span>
+              <span class="tag selectable" data-pulse="knotted">结脉（止无定数）</span>
+              <span class="tag selectable" data-pulse="hurried">促脉（数而时止）</span>
+            </div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>综合脉象描述</label>
+          <input type="text" id="baselinePulseSummary" placeholder="如：弦细数、沉细无力、弦滑等">
+        </div>
+
+        <button type="submit" class="btn btn-primary">💾 保存档案</button>
+      </form>
+    </div>
+
+    <!-- TCM Constitution -->
+    <div class="card">
+      <h2>🔍 中医体质辨识（当前辨证）</h2>
+      <div class="alert alert-info">
+        <strong>根据您的描述，初步辨证如下：</strong><br><br>
+        <strong>主证：</strong>脾虚湿盛，肝阳上亢，冲任失调<br>
+        <strong>兼证：</strong>肾阴虚，膀胱经气滞<br><br>
+        <strong>证候分析：</strong><br>
+        • <strong>齿痕舌 + 舌胖大</strong> → 脾气虚弱，水湿内停，舌体失养而胖大，受齿挤压成痕<br>
+        • <strong>苔薄白</strong> → 湿邪尚未化热，或为疾病初期<br>
+        • <strong>后背膀胱经胀</strong> → 膀胱经气机不利，湿阻经络，气血运行不畅<br>
+        • <strong>血压偏高</strong> → 围经期肾阴不足，水不涵木，肝阳上亢<br>
+        • <strong>围经期</strong> → 肾气渐衰，天癸将竭，冲任二脉虚损，阴阳失衡
+      </div>
+      <div class="tag-list">
+        <span class="tag">脾虚湿盛</span>
+        <span class="tag">肝阳上亢</span>
+        <span class="tag">冲任失调</span>
+        <span class="tag">肾阴虚</span>
+        <span class="tag">膀胱经气滞</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: 每日记录 ==================== -->
+  <div class="tab-content" id="tab-log">
+    <div class="card">
+      <h2>📝 每日健康记录</h2>
+      <form id="dailyLogForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label>记录日期 <span class="required">*</span></label>
+            <input type="date" id="logDate" required>
+          </div>
+          <div class="form-group">
+            <label>记录时间</label>
+            <input type="text" id="logTime" placeholder="如：早上8:00">
+          </div>
+        </div>
+
+        <!-- Blood Pressure -->
+        <h3>🩺 血压记录</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>收缩压 (mmHg) <span class="required">*</span></label>
+            <input type="number" id="bpSystolic" placeholder="高压/收缩压" min="60" max="260" required>
+          </div>
+          <div class="form-group">
+            <label>舒张压 (mmHg) <span class="required">*</span></label>
+            <input type="number" id="bpDiastolic" placeholder="低压/舒张压" min="30" max="160" required>
+          </div>
+          <div class="form-group">
+            <label>心率 (次/分)</label>
+            <input type="number" id="heartRate" placeholder="心率" min="30" max="220">
+          </div>
+        </div>
+        <div id="bpStatusDisplay" class="bp-status"></div>
+
+        <!-- Menstruation (for female) -->
+        <div id="menstruationSection" style="display:none">
+          <h3>🩸 月经记录</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label>是否在经期</label>
+              <select id="isMenstruating">
+                <option value="no">否</option>
+                <option value="yes">是</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>月经第几天</label>
+              <input type="number" id="menstrualDay" min="1" max="15" placeholder="如：第3天">
+            </div>
+          </div>
+          <div class="form-row" id="menstrualDetails" style="display:none">
+            <div class="form-group">
+              <label>经量</label>
+              <select id="menstrualVolume">
+                <option value="">请选择</option>
+                <option value="light">量少</option>
+                <option value="normal">正常</option>
+                <option value="heavy">量多</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>经色</label>
+              <select id="menstrualColor">
+                <option value="">请选择</option>
+                <option value="pale">淡红</option>
+                <option value="red">鲜红</option>
+                <option value="dark">暗红</option>
+                <option value="purple">紫暗</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>有无血块</label>
+              <select id="hasBloodClot">
+                <option value="no">无</option>
+                <option value="few">少量</option>
+                <option value="many">较多</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>经期症状</label>
+            <textarea id="menstrualSymptoms" rows="2" placeholder="如：腹痛、腰酸、乳房胀痛、情绪波动等"></textarea>
+          </div>
+        </div>
+
+        <!-- Tongue Diagnosis -->
+        <h3>👅 舌诊记录</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>舌质</label>
+            <select id="tongueBody">
+              <option value="">请选择</option>
+              <option value="pale">淡白</option>
+              <option value="red">红</option>
+              <option value="dark">暗红</option>
+              <option value="purple">紫暗/瘀斑</option>
+              <option value="normal">淡红（正常）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌体</label>
+            <select id="tongueShape">
+              <option value="">请选择</option>
+              <option value="swollen" selected>胖大</option>
+              <option value="teeth-marked" selected>齿痕舌</option>
+              <option value="thin">瘦薄</option>
+              <option value="normal">正常</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌苔颜色</label>
+            <select id="tongueCoatingColor">
+              <option value="">请选择</option>
+              <option value="white" selected>白</option>
+              <option value="yellow">黄</option>
+              <option value="gray">灰</option>
+              <option value="black">黑</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>舌苔厚度</label>
+            <select id="tongueCoatingThickness">
+              <option value="">请选择</option>
+              <option value="thin" selected>薄</option>
+              <option value="thick">厚</option>
+              <option value="greasy">腻</option>
+              <option value="peeled">剥落</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Pulse Diagnosis -->
+        <h3>🫀 脉诊记录</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>脉位</label>
+            <select id="pulseDepth">
+              <option value="">请选择</option>
+              <option value="floating">浮（轻取即得）</option>
+              <option value="middle">中取</option>
+              <option value="deep">沉（重按始得）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>脉数</label>
+            <select id="pulseRate">
+              <option value="">请选择</option>
+              <option value="slow">迟（&lt;60次/分）</option>
+              <option value="normal">中（60-80次/分）</option>
+              <option value="slightlyRapid">稍数（80-90次/分）</option>
+              <option value="rapid">数（&gt;90次/分）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>脉形</label>
+            <select id="pulseShape">
+              <option value="">请选择</option>
+              <option value="thready">细</option>
+              <option value="normal">适中</option>
+              <option value="wide">洪大</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>力度</label>
+            <select id="pulseForce">
+              <option value="">请选择</option>
+              <option value="weak">无力/虚</option>
+              <option value="normal">适中</option>
+              <option value="forceful">有力/实</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>脉象特征（可多选）</label>
+          <div class="tag-list" id="pulseFeatureTags">
+            <span class="tag selectable" data-pulse="slippery">滑</span>
+            <span class="tag selectable" data-pulse="choppy">涩</span>
+            <span class="tag selectable" data-pulse="wiry">弦</span>
+            <span class="tag selectable" data-pulse="soft">濡</span>
+            <span class="tag selectable" data-pulse="weakPulse">弱</span>
+            <span class="tag selectable" data-pulse="intermittent">代</span>
+            <span class="tag selectable" data-pulse="knotted">结</span>
+            <span class="tag selectable" data-pulse="hurried">促</span>
+            <span class="tag selectable" data-pulse="tight">紧</span>
+            <span class="tag selectable" data-pulse="hollow">芤</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>综合脉象</label>
+          <input type="text" id="pulseSummary" placeholder="如：弦细数、沉细无力、弦滑、尺脉弱等">
+        </div>
+
+        <!-- Symptoms -->
+        <h3>😷 症状记录</h3>
+        <div class="form-group">
+          <label>全身症状（可多选）</label>
+          <div class="tag-list" id="symptomTags">
+            <span class="tag selectable" data-symptom="headache">头痛</span>
+            <span class="tag selectable" data-symptom="dizziness">头晕</span>
+            <span class="tag selectable" data-symptom="bloating">后背膀胱经胀</span>
+            <span class="tag selectable" data-symptom="insomnia">失眠</span>
+            <span class="tag selectable" data-symptom="hotflash">潮热盗汗</span>
+            <span class="tag selectable" data-symptom="palpitation">心悸</span>
+            <span class="tag selectable" data-symptom="irritability">烦躁易怒</span>
+            <span class="tag selectable" data-symptom="fatigue">乏力</span>
+            <span class="tag selectable" data-symptom="edema">水肿</span>
+            <span class="tag selectable" data-symptom="tinnitus">耳鸣</span>
+            <span class="tag selectable" data-symptom="backpain">腰酸背痛</span>
+            <span class="tag selectable" data-symptom="dryeye">眼干</span>
+            <span class="tag selectable" data-symptom="numbness">肢体麻木</span>
+            <span class="tag selectable" data-symptom="constipation">便秘</span>
+            <span class="tag selectable" data-symptom="diarrhea">便溏</span>
+            <span class="tag selectable" data-symptom="chestDistress">胸闷</span>
+            <span class="tag selectable" data-symptom="shortBreath">气短</span>
+            <span class="tag selectable" data-symptom="distention">脘腹胀满</span>
+            <span class="tag selectable" data-symptom="poorAppetite">食欲不振</span>
+            <span class="tag selectable" data-symptom="nausea">恶心</span>
+            <span class="tag selectable" data-symptom="acidReflux">反酸烧心</span>
+            <span class="tag selectable" data-symptom="dryMouth">口干</span>
+            <span class="tag selectable" data-symptom="bitterTaste">口苦</span>
+            <span class="tag selectable" data-symptom="stickyMouth">口黏腻</span>
+            <span class="tag selectable" data-symptom="nightSweat">盗汗</span>
+            <span class="tag selectable" data-symptom="spontaneousSweat">自汗</span>
+            <span class="tag selectable" data-symptom="palmHeat">手脚心热</span>
+            <span class="tag selectable" data-symptom="coldLimbs">四肢不温</span>
+            <span class="tag selectable" data-symptom="frequentUrine">夜尿频多</span>
+            <span class="tag selectable" data-symptom="jointPain">关节酸痛</span>
+            <span class="tag selectable" data-symptom="muscleTension">肌肉紧张</span>
+            <span class="tag selectable" data-symptom="forgetfulness">健忘</span>
+            <span class="tag selectable" data-symptom="dreaminess">多梦</span>
+            <span class="tag selectable" data-symptom="anxiety">焦虑</span>
+            <span class="tag selectable" data-symptom="depression">情绪低落</span>
+            <span class="tag selectable" data-symptom="skinItch">皮肤瘙痒</span>
+            <span class="tag selectable" data-symptom="vagDryness">阴道干涩</span>
+            <span class="tag selectable" data-symptom="breastDistension">乳房胀痛</span>
+            <span class="tag selectable" data-symptom="lowerAbdPain">小腹胀痛</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>其他症状描述</label>
+          <textarea id="otherSymptoms" rows="3" placeholder="补充其他不适症状...如：部位、性质（胀痛/刺痛/隐痛）、程度、发作时间、加重/缓解因素等"></textarea>
+        </div>
+        <div class="form-group">
+          <label>今日用药/调理情况</label>
+          <textarea id="todayTreatment" rows="2" placeholder="今天做了哪些调理？服用了什么药物？..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>饮食记录</label>
+          <textarea id="dietLog" rows="2" placeholder="早、中、晚餐吃了什么..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">💾 保存记录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: 调理方案 ==================== -->
+  <div class="tab-content" id="tab-treatment">
+    <div class="card">
+      <h2>💊 个性化调理方案</h2>
+      <p style="color:var(--text-light); margin-bottom:16px;">
+        基于您的体质辨证（脾虚湿盛、肝阳上亢、冲任失调、膀胱经气滞），制定以下综合调理方案。
+      </p>
+
+      <!-- Moxibustion -->
+      <div class="treatment-card moxibustion">
+        <h3>🔥 艾灸方案</h3>
+        <p><strong>治则：</strong>健脾祛湿，温阳通络，调和冲任</p>
+        <p><strong>主穴：</strong></p>
+        <ul style="margin:8px 0 8px 20px; line-height:2;">
+          <li><strong>足三里 (ST36)</strong> — 健脾胃、补气血、化湿浊（双侧，各灸15分钟）</li>
+          <li><strong>三阴交 (SP6)</strong> — 调肝脾肾三经，养血调经（双侧，各灸10分钟）</li>
+          <li><strong>关元 (CV4)</strong> — 培补元气，调理冲任（灸15-20分钟）</li>
+          <li><strong>气海 (CV6)</strong> — 补气行气，利水化湿（灸15分钟）</li>
+          <li><strong>太溪 (KI3)</strong> — 滋肾阴，降虚火（双侧，各灸10分钟）</li>
+          <li><strong>涌泉 (KI1)</strong> — 引火归元，降血压（双侧，各灸10分钟）</li>
+        </ul>
+        <p><strong>配穴：</strong></p>
+        <ul style="margin:8px 0 8px 20px; line-height:2;">
+          <li><strong>脾俞 (BL20)</strong> — 健脾化湿（灸10分钟）</li>
+          <li><strong>肾俞 (BL23)</strong> — 补肾固本（灸15分钟）</li>
+          <li><strong>膀胱俞 (BL28)</strong> — 疏通膀胱经气机（灸10分钟）</li>
+        </ul>
+        <p><strong>操作方法：</strong>采用温和灸或艾灸盒灸，每日或隔日1次，每穴灸至皮肤潮红为度。建议上午进行，10次为一疗程。</p>
+        <p style="color:#e65100; margin-top:8px;">⚠️ <strong>注意事项：</strong>血压过高（≥180/110mmHg）时暂停艾灸头部及上部穴位；经期量多时暂停关元、气海；空腹、过饱、酒后不宜施灸。</p>
+      </div>
+
+      <!-- Acupuncture -->
+      <div class="treatment-card acupuncture">
+        <h3>📍 针灸方案</h3>
+        <p><strong>治则：</strong>平肝潜阳，健脾祛湿，调和冲任，通络止痛</p>
+        <p><strong>主穴：</strong></p>
+        <ul style="margin:8px 0 8px 20px; line-height:2;">
+          <li><strong>太冲 (LR3)</strong> — 平肝潜阳，降血压要穴（双侧，泻法）</li>
+          <li><strong>曲池 (LI11)</strong> — 清热降压，调和气血（双侧，平补平泻）</li>
+          <li><strong>足三里 (ST36)</strong> — 健脾胃，补后天之本（双侧，补法）</li>
+          <li><strong>三阴交 (SP6)</strong> — 调补三阴，养血调经（双侧，补法）</li>
+          <li><strong>百会 (GV20)</strong> — 升清降浊，安神定眩（平刺，平补平泻）</li>
+          <li><strong>风池 (GB20)</strong> — 疏风潜阳，改善头晕（双侧，平补平泻）</li>
+        </ul>
+        <p><strong>配穴：</strong></p>
+        <ul style="margin:8px 0 8px 20px; line-height:2;">
+          <li><strong>合谷 (LI4)</strong> — 配太冲为"四关"，调和气血（双侧，平补平泻）</li>
+          <li><strong>阴陵泉 (SP9)</strong> — 健脾利湿（双侧，补法）</li>
+          <li><strong>血海 (SP10)</strong> — 活血调经（双侧，平补平泻）</li>
+          <li><strong>太溪 (KI3)</strong> — 滋肾阴（双侧，补法）</li>
+          <li><strong>委中 (BL40)</strong> — 疏通膀胱经，缓解背胀（双侧，平补平泻）</li>
+        </ul>
+        <p><strong>操作方法：</strong>留针25-30分钟，每周2-3次，10次为一疗程。太冲穴可用电针增强降压效果。</p>
+        <p style="color:#c62828; margin-top:8px;">⚠️ <strong>注意事项：</strong>需由专业针灸医师操作；凝血功能障碍者、经期量多者慎用；针刺前不宜空腹。</p>
+      </div>
+
+      <!-- Gua Sha -->
+      <div class="treatment-card guasha">
+        <h3>💆 刮痧方案</h3>
+        <p><strong>治则：</strong>疏通经络，活血化瘀，排出湿毒</p>
+        <p><strong>重点刮拭部位：</strong></p>
+        <ul style="margin:8px 0 8px 20px; line-height:2;">
+          <li><strong>背部膀胱经（重点！）</strong> — 从天柱穴至委中穴，沿膀胱经两条侧线自上而下刮拭，重点刮拭大杼、风门、肺俞、心俞、膈俞、肝俞、脾俞、肾俞、膀胱俞等穴位区域。每侧刮20-30次，以出痧为度。</li>
+          <li><strong>颈部</strong> — 从风池穴沿斜方肌向肩井方向刮拭，缓解颈项僵硬。</li>
+          <li><strong>头部</strong> — 从百会向前后左右放射状刮拭，改善头晕头痛。</li>
+          <li><strong>下肢脾经</strong> — 从阴陵泉至三阴交，健脾祛湿。</li>
+          <li><strong>上肢大肠经</strong> — 曲池至合谷，辅助降压。</li>
+        </ul>
+        <p><strong>操作方法：</strong>使用水牛角刮痧板，配合刮痧油（可用活血通络类精油），力度由轻渐重，以皮肤出现红色或紫红色痧点为度。每5-7天1次，4次为一疗程。</p>
+        <p style="color:#8e44ad; margin-top:8px;">⚠️ <strong>注意事项：</strong>经期、孕期禁刮腹部及腰骶部；皮肤破损处禁刮；刮后4小时内勿洗澡、避免受凉；出痧消退后方可再次刮拭。</p>
+      </div>
+
+      <!-- Chinese Patent Medicine -->
+      <div class="treatment-card medicine">
+        <h3>💊 中成药推荐</h3>
+        <table style="width:100%; margin:8px 0;">
+          <tr><th style="width:20%;">药名</th><th style="width:20%;">功效</th><th style="width:40%;">适用说明</th><th style="width:20%;">用法用量</th></tr>
+          <tr>
+            <td><strong>杞菊地黄丸</strong></td>
+            <td>滋肾养肝，明目</td>
+            <td>适用于围经期肾阴虚所致的头晕耳鸣、眼干目涩、潮热盗汗。对肝阳上亢型高血压有辅助调理作用。</td>
+            <td>每次8粒（浓缩丸），每日3次，饭后服用。</td>
+          </tr>
+          <tr>
+            <td><strong>天麻钩藤颗粒</strong></td>
+            <td>平肝熄风，清热安神</td>
+            <td>适用于肝阳上亢所致的高血压、头痛、眩晕、失眠。现代研究证实有明确降压作用。</td>
+            <td>每次1袋（10g），每日3次，开水冲服。</td>
+          </tr>
+          <tr>
+            <td><strong>逍遥丸</strong></td>
+            <td>疏肝解郁，健脾养血</td>
+            <td>适用于围经期情绪波动、烦躁易怒、胸闷胁痛。兼有健脾作用，适合脾虚湿盛者。</td>
+            <td>每次8粒（浓缩丸），每日3次，饭后服用。</td>
+          </tr>
+          <tr>
+            <td><strong>归脾丸</strong></td>
+            <td>益气健脾，养心安神</td>
+            <td>适用于脾虚所致乏力、失眠、心悸、食欲不振。齿痕舌胖大者尤为适宜。</td>
+            <td>每次8-10粒（浓缩丸），每日3次。</td>
+          </tr>
+          <tr>
+            <td><strong>参苓白术散</strong></td>
+            <td>健脾益气，渗湿止泻</td>
+            <td>适用于脾虚湿盛之便溏、水肿、乏力、舌胖大有齿痕。可间断服用祛湿。</td>
+            <td>每次6-9g，每日2-3次。</td>
+          </tr>
+        </table>
+        <p style="color:#1565c0; margin-top:8px;">⚠️ <strong>注意事项：</strong>中成药虽较安全，仍建议在中医师指导下辨证选用；不建议同时服用超过3种；服用2周症状无改善应复诊调整方案。</p>
+      </div>
+
+      <!-- Herbal Prescription -->
+      <div class="treatment-card prescription">
+        <h3>📜 推荐方剂</h3>
+
+        <h4 style="color:#27ae60; margin-top:12px;">方一：天麻钩藤饮合二仙汤加减（主方）</h4>
+        <p><strong>适应症：</strong>围经期高血压，肝阳上亢兼肾阴阳两虚、脾虚湿盛</p>
+        <p><strong>组成：</strong></p>
+        <div style="background:#f9faf7; padding:12px; border-radius:8px; margin:8px 0; font-family: 'KaiTi', 'STKaiti', serif; font-size:15px;">
+          天麻 10g &nbsp; 钩藤 15g（后下） &nbsp; 石决明 30g（先煎） &nbsp; 杜仲 12g<br>
+          牛膝 12g &nbsp; 桑寄生 15g &nbsp; 益母草 15g &nbsp; 茯神 15g<br>
+          夜交藤 15g &nbsp; 仙茅 6g &nbsp; 淫羊藿 9g &nbsp; 巴戟天 9g<br>
+          当归 9g &nbsp; 知母 9g &nbsp; 黄柏 6g &nbsp; 白术 12g<br>
+          茯苓 15g &nbsp; 泽泻 9g
+        </div>
+        <p><strong>方解：</strong>天麻钩藤饮平肝潜阳降压；二仙汤温肾阳、滋肾阴、调冲任；加白术茯苓泽泻健脾祛湿，针对齿痕舌胖大。全方寒温并用，标本兼治。</p>
+        <p><strong>用法：</strong>每日1剂，水煎分2次温服，早晚各1次。先服用7剂观察疗效。</p>
+
+        <h4 style="color:#27ae60; margin-top:16px;">方二：半夏白术天麻汤合苓桂术甘汤加减（化痰祛湿方）</h4>
+        <p><strong>适应症：</strong>脾虚湿盛明显，舌胖大有齿痕，后背膀胱经胀，头晕沉</p>
+        <p><strong>组成：</strong></p>
+        <div style="background:#f9faf7; padding:12px; border-radius:8px; margin:8px 0; font-family: 'KaiTi', 'STKaiti', serif; font-size:15px;">
+          法半夏 9g &nbsp; 白术 15g &nbsp; 天麻 10g &nbsp; 茯苓 20g<br>
+          桂枝 6g &nbsp; 甘草 6g &nbsp; 陈皮 9g &nbsp; 泽泻 12g<br>
+          生姜 3片 &nbsp; 大枣 5枚 &nbsp; 葛根 15g &nbsp; 羌活 9g
+        </div>
+        <p><strong>方解：</strong>半夏白术天麻汤化痰熄风，苓桂术甘汤温阳化饮，加葛根羌活引药入膀胱经，缓解后背胀。全方重在健脾祛湿化痰。</p>
+        <p><strong>用法：</strong>与方一交替使用，或先用本方7剂祛湿，再用方一调补降压。</p>
+
+        <p style="color:#c62828; margin-top:16px;">⚠️ <strong>重要提示：</strong>以上方剂为建议方案，<strong>必须在中医执业医师辨证后开具处方使用</strong>，不可自行按方抓药。个体差异大，需医师根据您的具体情况（舌脉象、体质、伴随症状）进行加减调整。</p>
+      </div>
+
+      <!-- Lifestyle -->
+      <div class="treatment-card" style="border-left-color:#6c5ce7;">
+        <h3 style="color:#6c5ce7;">🏃 生活方式调理建议</h3>
+        <ul style="line-height:2.2; margin:8px 0 8px 20px;">
+          <li><strong>饮食：</strong>低盐低脂（每日盐＜5g），多吃健脾祛湿食物（薏米、山药、茯苓、赤小豆、冬瓜），少食生冷油腻；可常饮菊花枸杞茶辅助降压。</li>
+          <li><strong>运动：</strong>每天步行30-40分钟，推荐八段锦、太极拳，避免剧烈运动。重点练习"调理脾胃须单举""双手攀足固肾腰"两式。</li>
+          <li><strong>情志：</strong>保持情绪平稳，避免大怒大悲。可通过冥想、深呼吸调节。围经期情绪波动是正常生理反应。</li>
+          <li><strong>睡眠：</strong>保证每晚7-8小时睡眠，23:00前入睡。睡前热水泡脚（可加艾叶15g），按摩涌泉穴。</li>
+          <li><strong>血压监测：</strong>每日早晚各测一次血压并记录，了解血压波动规律。</li>
+          <li><strong>膀胱经保健：</strong>每日拍打背部膀胱经（从肩背至腰骶）5-10分钟，促进气血流通。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- AI Generated Treatment Plan -->
+    <div class="card" style="border:2px dashed #667eea; background:linear-gradient(135deg, #fafaff, #fefcf9);">
+      <h2>🤖 AI 智能生成调理方案 <span class="ai-badge">AI</span></h2>
+      <p style="color:var(--text-light); margin-bottom:12px;">
+        基于您填写的个人档案（舌诊基线、脉诊基线）和每日健康记录（症状、舌象、脉象、血压），AI将自动辨证并生成个性化的综合调理方案。静态方案作为参考对比。
+      </p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+        <button class="btn" style="background:linear-gradient(135deg,#667eea,#764ba2);color:white;" onclick="generateAIPlan()" id="btnGenerate">
+          🤖 开始AI辨证生成方案
+        </button>
+        <span style="font-size:13px;color:#999;">
+          💡 请先在「个人档案」填写四诊基线，在「每日记录」添加近期数据，效果更佳
+        </span>
+      </div>
+      <div id="aiResultContainer"></div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 4: 方案点评 ==================== -->
+  <div class="tab-content" id="tab-review">
+    <div class="card">
+      <h2>⭐ 调理方案专业点评</h2>
+      <p style="color:var(--text-light); margin-bottom:16px;">以下从中医理论和现代医学角度对各调理方案进行综合点评。您也可以添加自己的使用反馈。</p>
+
+      <!-- Moxibustion Review -->
+      <div class="review-card">
+        <h3>🔥 艾灸方案点评 <span class="stars">★★★★★</span></h3>
+        <div class="alert alert-success">
+          <strong>专业点评：</strong>该艾灸方案组方合理，针对性强。<br><br>
+          <strong>优点：</strong>① 足三里+三阴交为健脾调经的经典配伍，针对齿痕舌、胖大舌的脾虚本质；② 关元+气海培补元气，适合围经期肾气渐衰的生理特点；③ 太溪+涌泉滋肾阴引火下行，有助于降压；④ 配合脾俞、肾俞、膀胱俞的背俞穴，前后配穴法增强了调理效果。<br><br>
+          <strong>注意：</strong>高血压患者在施灸时需注意避免头部和上部穴位过灸导致阳气上浮。建议从下肢穴位开始施灸，逐渐适应后再灸腹部及背部。
+        </div>
+        <p><strong>推荐指数：</strong>⭐⭐⭐⭐⭐ （强烈推荐，作为基础调理方法）</p>
+        <p><strong>预期效果：</strong>坚持1-2个疗程后，齿痕舌可有改善，后背膀胱经胀感减轻，血压有辅助下降作用。</p>
+      </div>
+
+      <!-- Acupuncture Review -->
+      <div class="review-card">
+        <h3>📍 针灸方案点评 <span class="stars">★★★★★</span></h3>
+        <div class="alert alert-info">
+          <strong>专业点评：</strong>针灸方案覆盖全面，标本兼顾。<br><br>
+          <strong>优点：</strong>① 太冲（肝经原穴）配曲池（大肠经合穴）为降压经典组合，现代研究证实可调节肾素-血管紧张素系统；② 足三里+三阴交+阴陵泉健脾祛湿，针对脾虚湿盛；③ 百会+风池改善脑部供血、缓解头晕；④ 委中穴直通膀胱经，可快速缓解后背胀感。<br><br>
+          <strong>特殊价值：</strong>针刺太冲、曲池的即时降压效果已在多项临床研究中得到验证，可作为血压波动时的应急辅助手段（需医师操作）。
+        </div>
+        <p><strong>推荐指数：</strong>⭐⭐⭐⭐⭐ （强烈推荐，每周坚持2-3次）</p>
+        <p><strong>预期效果：</strong>针灸2-3次后背部膀胱经胀感应有明显改善，1个疗程后血压趋于稳定。</p>
+      </div>
+
+      <!-- Gua Sha Review -->
+      <div class="review-card">
+        <h3>💆 刮痧方案点评 <span class="stars">★★★★☆</span></h3>
+        <div class="alert alert-warn">
+          <strong>专业点评：</strong>刮痧对膀胱经气滞症状缓解迅速，但需注意频率和力度。<br><br>
+          <strong>优点：</strong>① 背部膀胱经刮痧直接针对患者主诉的后背膀胱经胀，疏通效果立竿见影；② 刮痧促进局部微循环，排出代谢废物，可缓解肌肉紧张；③ 头部刮痧对高血压引起的头胀痛有即时缓解效果。<br><br>
+          <strong>缺点：</strong>① 效果持续时间较短（一般3-5天），需反复进行；② 出痧后需恢复期，不能每天操作；③ 高血压患者颈部刮痧需谨慎，避免过度刺激颈动脉窦。
+        </div>
+        <p><strong>推荐指数：</strong>⭐⭐⭐⭐☆ （推荐，作为急性症状缓解手段，每1-2周1次）</p>
+        <p><strong>预期效果：</strong>刮痧后即刻可感膀胱经胀感减轻，出痧消退后（约3-5天）可再次操作。</p>
+      </div>
+
+      <!-- Chinese Patent Medicine Review -->
+      <div class="review-card">
+        <h3>💊 中成药方案点评 <span class="stars">★★★★☆</span></h3>
+        <div class="alert alert-info">
+          <strong>专业点评：</strong>中成药组合合理，兼顾了围经期多层次问题。<br><br>
+          <strong>推荐使用策略：</strong><br>
+          ① <strong>天麻钩藤颗粒</strong> — 作为降压主力，当血压偏高（≥140/90mmHg）时使用；<br>
+          ② <strong>杞菊地黄丸</strong> — 作为围经期基础调理，可长期服用（1-3个月）；<br>
+          ③ <strong>逍遥丸</strong> — 情绪波动明显时加用，如烦躁、乳房胀痛；<br>
+          ④ <strong>参苓白术散</strong> — 湿重时（舌苔腻、便溏、水肿）阶段性使用1-2周；<br>
+          ⑤ <strong>归脾丸</strong> — 失眠、心悸、乏力时加用。<br><br>
+          <strong>优点：</strong>服用方便，安全性高，适合长期调理。<br>
+          <strong>缺点：</strong>起效较慢（一般需1-2周），急症不宜单靠中成药。
+        </div>
+        <p><strong>推荐指数：</strong>⭐⭐⭐⭐☆ （推荐，作为日常基础调理）</p>
+      </div>
+
+      <!-- Prescription Review -->
+      <div class="review-card">
+        <h3>📜 推荐方剂点评 <span class="stars">★★★★★</span></h3>
+        <div class="alert alert-success">
+          <strong>专业点评：</strong>两个方剂设计合理，分期分阶段使用策略得当。<br><br>
+          <strong>方一 天麻钩藤饮合二仙汤加减：</strong>这是围经期高血压的经典组合。二仙汤（仙茅、淫羊藿、巴戟天、当归、知母、黄柏）是治疗更年期综合征的名方，温而不燥、寒而不凝；天麻钩藤饮是降压名方。两方合用加健脾祛湿药，形成了针对您病机的完整方案。此方设计体现了"标本兼治"的原则：平肝降压治标，调补肾阴阳治本，健脾祛湿固后天。<br><br>
+          <strong>方二 半夏白术天麻汤合苓桂术甘汤加减：</strong>侧重化痰祛湿，尤其适合您齿痕舌胖大、后背膀胱经胀的症状。苓桂术甘汤温阳化饮，乃"病痰饮者当以温药和之"的代表方。加葛根、羌活引药入膀胱经是点睛之笔。<br><br>
+          <strong>策略建议：</strong>先用方二祛湿通络7剂，待舌象改善、背胀减轻后，转方一调补降压维持。也可两方交替使用（方一服5天，方二服2天/周）。
+        </div>
+        <p><strong>推荐指数：</strong>⭐⭐⭐⭐⭐ （需要在医师指导下使用）</p>
+      </div>
+
+      <!-- Overall Assessment -->
+      <div class="card" style="background: linear-gradient(135deg, #f0faf0, #faf5f0);">
+        <h2>📋 综合评估与建议</h2>
+        <div class="alert alert-success">
+          <strong>整体调理方案评价：优秀</strong><br><br>
+          该方案以<strong>健脾祛湿、平肝潜阳、调和冲任</strong>为核心治则，五法并用（艾灸、针灸、刮痧、中成药、中药方剂），形成了完整的中医综合调理体系。<br><br>
+          <strong>调理节奏建议：</strong><br>
+          • <strong>每日：</strong>血压监测（早晚各1次）+ 艾灸（选3-4个穴位轮换）+ 饮食调理 + 泡脚按摩涌泉<br>
+          • <strong>每周2-3次：</strong>针灸（由医师操作）<br>
+          • <strong>每1-2周1次：</strong>背部膀胱经刮痧<br>
+          • <strong>每日：</strong>按辨证选用中成药（1-2种为宜）<br>
+          • <strong>按疗程：</strong>中药方剂（7-14天评估一次，随证加减）<br><br>
+          <strong>预期时间线：</strong>1-2周症状改善 → 4周舌象脉象改善 → 8-12周血压趋于稳定，体质改善。
+        </div>
+      </div>
+
+      <!-- User Feedback Form -->
+      <div class="card">
+        <h2>✍️ 添加我的调理反馈</h2>
+        <form id="reviewForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label>调理方法</label>
+              <select id="reviewMethod">
+                <option value="moxibustion">艾灸</option>
+                <option value="acupuncture">针灸</option>
+                <option value="guasha">刮痧</option>
+                <option value="patentMedicine">中成药</option>
+                <option value="prescription">中药方剂</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>评分</label>
+              <select id="reviewRating">
+                <option value="5">⭐⭐⭐⭐⭐ 非常有效</option>
+                <option value="4">⭐⭐⭐⭐ 有效</option>
+                <option value="3">⭐⭐⭐ 一般</option>
+                <option value="2">⭐⭐ 效果不明显</option>
+                <option value="1">⭐ 无效</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>日期</label>
+              <input type="date" id="reviewDate">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>效果评价</label>
+            <textarea id="reviewComment" rows="3" placeholder="请描述使用该方法后的感受和效果..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-accent">⭐ 提交反馈</button>
+        </form>
+      </div>
+
+      <!-- Existing Reviews -->
+      <div class="card">
+        <h2>📝 我的调理反馈记录</h2>
+        <div id="reviewList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 5: 历史记录 ==================== -->
+  <div class="tab-content" id="tab-history">
+    <div class="card">
+      <h2>📊 健康记录历史</h2>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+        <div>
+          <label>筛选日期范围：</label>
+          <input type="date" id="historyDateFrom" style="width:auto;"> 至
+          <input type="date" id="historyDateTo" style="width:auto;">
+          <button class="btn btn-sm btn-outline" onclick="filterHistory()">🔍 筛选</button>
+          <button class="btn btn-sm btn-outline" onclick="showAllHistory()">📋 显示全部</button>
+        </div>
+        <div>
+          <button class="btn btn-sm btn-danger" onclick="clearAllHistory()">🗑️ 清空全部记录</button>
+          <button class="btn btn-sm btn-accent" onclick="exportData()">📥 导出数据</button>
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table id="historyTable">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>时间</th>
+              <th>收缩压</th>
+              <th>舒张压</th>
+              <th>心率</th>
+              <th>血压状态</th>
+              <th>舌诊</th>
+              <th>脉诊</th>
+              <th>经期</th>
+              <th>症状</th>
+              <th>调理情况</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody">
+          </tbody>
+        </table>
+      </div>
+      <div id="historyEmpty" class="empty-state">
+        <div class="icon">📭</div>
+        <p>暂无健康记录，请先在"每日记录"中添加。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 6: 趋势图表 ==================== -->
+  <div class="tab-content" id="tab-chart">
+    <div class="card">
+      <h2>📈 血压趋势图</h2>
+      <div class="form-row">
+        <div class="form-group">
+          <label>时间范围</label>
+          <select id="chartRange" onchange="updateCharts()">
+            <option value="7">最近7天</option>
+            <option value="14">最近14天</option>
+            <option value="30" selected>最近30天</option>
+            <option value="90">最近3个月</option>
+            <option value="0">全部数据</option>
+          </select>
+        </div>
+      </div>
+      <div class="chart-container">
+        <canvas id="bpChart"></canvas>
+      </div>
+      <div class="bp-display" style="justify-content:center; margin-top:12px;" id="chartAvg"></div>
+    </div>
+
+    <div class="card">
+      <h2>📊 血压统计分析</h2>
+      <div id="bpStats"></div>
+    </div>
+
+    <div class="card">
+      <h2>📈 症状频率统计</h2>
+      <div class="chart-container" style="height:250px;">
+        <canvas id="symptomChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- AI History View Modal -->
+<div class="modal-overlay" id="aiHistoryModal">
+  <div class="modal" style="max-width:700px;">
+    <button class="close-btn" onclick="closeAIHistory()">✕</button>
+    <h3>🤖 AI 中医调理建议 <span class="ai-badge">AI</span></h3>
+    <p style="color:#666;font-size:13px;margin-bottom:12px;" id="aiHistoryMeta"></p>
+    <div id="aiHistoryContent">
+      <div style="text-align:center;padding:24px;color:#666;">
+        <div class="spinner" style="width:40px;height:40px;border-width:4px;margin-bottom:12px;"></div>
+        <p>🤖 AI 正在根据该时间点的数据辨证分析...</p>
+      </div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid #e0e0e0;padding-top:12px;">
+      <button class="btn btn-sm btn-outline" onclick="copyAIHistory()">📋 复制方案</button>
+      <button class="btn btn-sm btn-accent" onclick="saveAIHistory()">💾 下载方案</button>
+      <button class="btn btn-sm btn-outline" onclick="regenerateAIHistory()">🔄 重新生成</button>
+    </div>
+  </div>
+</div>
+
+<!-- API Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <button class="close-btn" onclick="closeSettings()">✕</button>
+    <h3>⚙️ AI API 设置</h3>
+    <p style="color:#666;font-size:13px;margin-bottom:16px;">
+      接入 AI API 后，AI 将根据患者四诊数据自动辨证并生成个性化调理方案。
+      <br>获取 API Key：<a href="https://platform.deepseek.com/api_keys" target="_blank">https://platform.deepseek.com/api_keys</a>
+    </p>
+    <div class="form-group">
+      <label>AI API Key</label>
+      <input type="password" id="apiKey" placeholder="sk-xxxxxxxxxxxxxxxxxxxxxxxx">
+      <button class="btn btn-sm btn-outline" style="margin-top:6px;" onclick="toggleApiKeyVisibility()">👁️ 显示/隐藏</button>
+    </div>
+    <div class="form-group">
+      <label>AI 模型</label>
+      <select id="aiModel">
+        <option value="deepseek-chat">AI 快速模型（推荐日常使用）</option>
+        <option value="deepseek-reasoner">AI 深度推理模型（复杂辨证）</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="saveApiSettings()">💾 保存设置</button>
+      <button class="btn btn-outline" onclick="testApiConnection()">🔌 测试连接</button>
+      <button class="btn btn-danger btn-sm" onclick="clearApiSettings()">🗑️ 清除API Key</button>
+    </div>
+    <div id="apiTestResult" style="margin-top:12px;"></div>
+    <p style="font-size:11px;color:#999;margin-top:12px;">
+      ⚠️ API Key 仅保存在您浏览器本地，不会上传到任何服务器。每次AI生成方案约消耗2000-4000 token（约¥0.002-0.008）。
+    </p>
+  </div>
+</div>
+
+<script>
+// ==================== GLOBAL STATE ====================
+const STORAGE_KEY_PROFILE = 'health_log_profile';
+const STORAGE_KEY_LOGS = 'health_log_daily';
+const STORAGE_KEY_REVIEWS = 'health_log_reviews';
+const STORAGE_KEY_API = 'health_log_api_settings';
+
+let profile = JSON.parse(localStorage.getItem(STORAGE_KEY_PROFILE) || 'null');
+let dailyLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
+let reviews = JSON.parse(localStorage.getItem(STORAGE_KEY_REVIEWS) || '[]');
+let selectedSymptoms = [];
+let bpChart = null;
+let symptomChart = null;
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('currentDate').textContent = new Date().toLocaleDateString('zh-CN', {year:'numeric', month:'long', day:'numeric', weekday:'long'});
+  document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('reviewDate').value = new Date().toISOString().split('T')[0];
+  document.getElementById('historyDateTo').value = new Date().toISOString().split('T')[0];
+
+  // Navigation
+  document.querySelectorAll('#nav button').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Profile form
+  document.getElementById('profileForm').addEventListener('submit', saveProfile);
+  document.getElementById('gender').addEventListener('change', toggleFemaleFields);
+
+  // Daily log form
+  document.getElementById('dailyLogForm').addEventListener('submit', saveDailyLog);
+  document.getElementById('isMenstruating').addEventListener('change', toggleMenstrualDetails);
+  document.getElementById('bpSystolic').addEventListener('input', updateBpStatus);
+  document.getElementById('bpDiastolic').addEventListener('input', updateBpStatus);
+
+  // Symptom tags (daily log)
+  document.querySelectorAll('#symptomTags .tag.selectable').forEach(tag => {
+    tag.addEventListener('click', () => toggleSymptom(tag));
+  });
+
+  // Pulse feature tags (daily log)
+  document.querySelectorAll('#pulseFeatureTags .tag.selectable').forEach(tag => {
+    tag.addEventListener('click', function() {
+      this.classList.toggle('selected');
+      if (this.classList.contains('selected')) {
+        this.style.background = '#e8d5c4';
+        this.style.borderColor = '#8B4513';
+      } else {
+        this.style.background = '#fdf5ee';
+        this.style.borderColor = '#e8d5c4';
+      }
+    });
+  });
+
+  // Baseline pulse tags (profile)
+  document.querySelectorAll('#baselinePulseTags .tag.selectable').forEach(tag => {
+    tag.addEventListener('click', function() {
+      this.classList.toggle('selected');
+      if (this.classList.contains('selected')) {
+        this.style.background = '#e8d5c4';
+        this.style.borderColor = '#8B4513';
+      } else {
+        this.style.background = '#fdf5ee';
+        this.style.borderColor = '#e8d5c4';
+      }
+    });
+  });
+
+  // Review form
+  document.getElementById('reviewForm').addEventListener('submit', saveReview);
+
+  loadProfile();
+  renderHistory();
+  renderReviews();
+  updateCharts();
+});
+
+// ==================== SWITCH TAB ====================
+function switchTab(tabName) {
+  document.querySelectorAll('#nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelector(`#nav button[data-tab="${tabName}"]`).classList.add('active');
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+
+  if (tabName === 'history') renderHistory();
+  if (tabName === 'chart') updateCharts();
+  if (tabName === 'review') renderReviews();
+  if (tabName === 'log') {
+    document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+    toggleFemaleFields();
+  }
+}
+
+// ==================== PROFILE ====================
+function saveProfile(e) {
+  e.preventDefault();
+  const baselinePulseFeatures = [];
+  document.querySelectorAll('#baselinePulseTags .tag.selected').forEach(t => {
+    baselinePulseFeatures.push(t.dataset.pulse);
+  });
+
+  profile = {
+    name: document.getElementById('name').value,
+    age: parseInt(document.getElementById('age').value),
+    gender: document.getElementById('gender').value,
+    menstrualStatus: document.getElementById('menstrualStatus').value,
+    lastMenstrualDate: document.getElementById('lastMenstrualDate').value,
+    phone: document.getElementById('phone').value,
+    emergencyContact: document.getElementById('emergencyContact').value,
+    medicalHistory: document.getElementById('medicalHistory').value,
+    allergy: document.getElementById('allergy').value,
+    // Baseline tongue
+    baselineTongueBody: document.getElementById('baselineTongueBody').value,
+    baselineTongueShape: document.getElementById('baselineTongueShape').value,
+    baselineCoatingColor: document.getElementById('baselineCoatingColor').value,
+    baselineCoatingThickness: document.getElementById('baselineCoatingThickness').value,
+    baselineSublingualVein: document.getElementById('baselineSublingualVein').value,
+    // Baseline pulse
+    baselinePulseDepth: document.getElementById('baselinePulseDepth').value,
+    baselinePulseRate: document.getElementById('baselinePulseRate').value,
+    baselinePulseShape: document.getElementById('baselinePulseShape').value,
+    baselinePulseForce: document.getElementById('baselinePulseForce').value,
+    baselinePulseFeatures: baselinePulseFeatures,
+    baselinePulseSummary: document.getElementById('baselinePulseSummary').value,
+    updatedAt: new Date().toISOString()
+  };
+  localStorage.setItem(STORAGE_KEY_PROFILE, JSON.stringify(profile));
+  alert('✅ 个人档案已保存！');
+}
+
+function loadProfile() {
+  if (!profile) return;
+  document.getElementById('name').value = profile.name || '';
+  document.getElementById('age').value = profile.age || '';
+  document.getElementById('gender').value = profile.gender || '';
+  document.getElementById('menstrualStatus').value = profile.menstrualStatus || '';
+  document.getElementById('lastMenstrualDate').value = profile.lastMenstrualDate || '';
+  document.getElementById('phone').value = profile.phone || '';
+  document.getElementById('emergencyContact').value = profile.emergencyContact || '';
+  document.getElementById('medicalHistory').value = profile.medicalHistory || '';
+  document.getElementById('allergy').value = profile.allergy || '';
+  // Baseline tongue
+  if (profile.baselineTongueBody) document.getElementById('baselineTongueBody').value = profile.baselineTongueBody;
+  if (profile.baselineTongueShape) document.getElementById('baselineTongueShape').value = profile.baselineTongueShape;
+  if (profile.baselineCoatingColor) document.getElementById('baselineCoatingColor').value = profile.baselineCoatingColor;
+  if (profile.baselineCoatingThickness) document.getElementById('baselineCoatingThickness').value = profile.baselineCoatingThickness;
+  if (profile.baselineSublingualVein) document.getElementById('baselineSublingualVein').value = profile.baselineSublingualVein;
+  // Baseline pulse
+  if (profile.baselinePulseDepth) document.getElementById('baselinePulseDepth').value = profile.baselinePulseDepth;
+  if (profile.baselinePulseRate) document.getElementById('baselinePulseRate').value = profile.baselinePulseRate;
+  if (profile.baselinePulseShape) document.getElementById('baselinePulseShape').value = profile.baselinePulseShape;
+  if (profile.baselinePulseForce) document.getElementById('baselinePulseForce').value = profile.baselinePulseForce;
+  if (profile.baselinePulseSummary) document.getElementById('baselinePulseSummary').value = profile.baselinePulseSummary;
+  // Restore baseline pulse feature tags
+  if (profile.baselinePulseFeatures && profile.baselinePulseFeatures.length > 0) {
+    document.querySelectorAll('#baselinePulseTags .tag.selectable').forEach(tag => {
+      if (profile.baselinePulseFeatures.includes(tag.dataset.pulse)) {
+        tag.classList.add('selected');
+        tag.style.background = '#e8d5c4';
+        tag.style.borderColor = '#8B4513';
+      }
+    });
+  }
+  toggleFemaleFields();
+}
+
+function toggleFemaleFields() {
+  const gender = document.getElementById('gender').value;
+  const femaleFields = document.getElementById('femaleFields');
+  const menstruationSection = document.getElementById('menstruationSection');
+  if (gender === 'female') {
+    femaleFields.style.display = 'flex';
+    menstruationSection.style.display = 'block';
+  } else {
+    femaleFields.style.display = 'none';
+    menstruationSection.style.display = 'none';
+  }
+}
+
+// ==================== DAILY LOG ====================
+function toggleMenstrualDetails() {
+  const details = document.getElementById('menstrualDetails');
+  details.style.display = document.getElementById('isMenstruating').value === 'yes' ? 'flex' : 'none';
+}
+
+function toggleSymptom(tag) {
+  tag.classList.toggle('selected');
+  const symptom = tag.dataset.symptom;
+  if (tag.classList.contains('selected')) {
+    tag.style.background = '#e8d5c4';
+    tag.style.borderColor = '#8B4513';
+    selectedSymptoms.push(symptom);
+  } else {
+    tag.style.background = '#fdf5ee';
+    tag.style.borderColor = '#e8d5c4';
+    selectedSymptoms = selectedSymptoms.filter(s => s !== symptom);
+  }
+}
+
+function updateBpStatus() {
+  const sys = parseInt(document.getElementById('bpSystolic').value);
+  const dia = parseInt(document.getElementById('bpDiastolic').value);
+  const display = document.getElementById('bpStatusDisplay');
+  if (!sys || !dia) { display.innerHTML = ''; return; }
+
+  let status, cls;
+  if (sys < 90 || dia < 60) { status = '⚠️ 血压偏低'; cls = 'badge-info'; }
+  else if (sys < 120 && dia < 80) { status = '✅ 理想血压'; cls = 'badge-success'; }
+  else if (sys < 130 && dia < 85) { status = '🟢 正常高值'; cls = 'badge-success'; }
+  else if (sys < 140 || dia < 90) { status = '🟡 正常高值（需关注）'; cls = 'badge-warn'; }
+  else if (sys < 160 || dia < 100) { status = '🟠 高血压1级（需干预）'; cls = 'badge-warn'; }
+  else if (sys < 180 || dia < 110) { status = '🔴 高血压2级（请就医）'; cls = 'badge-danger'; }
+  else { status = '🚨 高血压3级（请立即就医！）'; cls = 'badge-danger'; }
+
+  display.innerHTML = `<span class="badge ${cls}">${status}</span>`;
+}
+
+function saveDailyLog(e) {
+  e.preventDefault();
+  const selectedPulseFeatures = [];
+  document.querySelectorAll('#pulseFeatureTags .tag.selected').forEach(t => {
+    selectedPulseFeatures.push(t.dataset.pulse);
+  });
+
+  const log = {
+    id: Date.now(),
+    date: document.getElementById('logDate').value,
+    time: document.getElementById('logTime').value,
+    bpSystolic: parseInt(document.getElementById('bpSystolic').value),
+    bpDiastolic: parseInt(document.getElementById('bpDiastolic').value),
+    heartRate: parseInt(document.getElementById('heartRate').value) || null,
+    isMenstruating: document.getElementById('isMenstruating').value,
+    menstrualDay: parseInt(document.getElementById('menstrualDay').value) || null,
+    menstrualVolume: document.getElementById('menstrualVolume').value,
+    menstrualColor: document.getElementById('menstrualColor').value,
+    hasBloodClot: document.getElementById('hasBloodClot').value,
+    menstrualSymptoms: document.getElementById('menstrualSymptoms').value,
+    tongueBody: document.getElementById('tongueBody').value,
+    tongueShape: document.getElementById('tongueShape').value,
+    tongueCoatingColor: document.getElementById('tongueCoatingColor').value,
+    tongueCoatingThickness: document.getElementById('tongueCoatingThickness').value,
+    // Pulse diagnosis
+    pulseDepth: document.getElementById('pulseDepth').value,
+    pulseRate: document.getElementById('pulseRate').value,
+    pulseShape: document.getElementById('pulseShape').value,
+    pulseForce: document.getElementById('pulseForce').value,
+    pulseFeatures: selectedPulseFeatures,
+    pulseSummary: document.getElementById('pulseSummary').value,
+    symptoms: [...selectedSymptoms],
+    otherSymptoms: document.getElementById('otherSymptoms').value,
+    todayTreatment: document.getElementById('todayTreatment').value,
+    dietLog: document.getElementById('dietLog').value,
+    createdAt: new Date().toISOString()
+  };
+
+  dailyLogs.push(log);
+  dailyLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+  localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(dailyLogs));
+
+  // Reset form
+  document.getElementById('dailyLogForm').reset();
+  document.getElementById('logDate').value = new Date().toISOString().split('T')[0];
+  selectedSymptoms = [];
+  document.querySelectorAll('#symptomTags .tag.selected, #pulseFeatureTags .tag.selected').forEach(t => {
+    t.classList.remove('selected');
+    t.style.background = '#fdf5ee';
+    t.style.borderColor = '#e8d5c4';
+  });
+  document.getElementById('bpStatusDisplay').innerHTML = '';
+  document.getElementById('menstrualDetails').style.display = 'none';
+
+  alert('✅ 健康记录已保存！');
+}
+
+// ==================== HISTORY ====================
+function renderHistory(filterFrom = null, filterTo = null) {
+  const tbody = document.getElementById('historyTableBody');
+  const empty = document.getElementById('historyEmpty');
+
+  let logs = [...dailyLogs];
+  if (filterFrom) logs = logs.filter(l => l.date >= filterFrom);
+  if (filterTo) logs = logs.filter(l => l.date <= filterTo);
+
+  if (logs.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = logs.map(log => {
+    const bpStatus = getBpStatusText(log.bpSystolic, log.bpDiastolic);
+    const bpClass = getBpStatusClass(log.bpSystolic, log.bpDiastolic);
+    const tongue = [log.tongueShape, log.tongueCoatingColor ? log.tongueCoatingColor + '苔' : '', log.tongueCoatingThickness].filter(Boolean).join('、') || '-';
+    const pulse = log.pulseSummary || [log.pulseDepth, log.pulseRate, log.pulseShape, log.pulseForce].filter(Boolean).join('') || '-';
+    const symptoms = log.symptoms.map(s => {
+      const map = {
+        headache:'头痛',dizziness:'头晕',bloating:'后背膀胱经胀',insomnia:'失眠',hotflash:'潮热盗汗',
+        palpitation:'心悸',irritability:'烦躁易怒',fatigue:'乏力',edema:'水肿',tinnitus:'耳鸣',
+        backpain:'腰酸背痛',dryeye:'眼干',numbness:'肢体麻木',constipation:'便秘',diarrhea:'便溏',
+        chestDistress:'胸闷',shortBreath:'气短',distention:'脘腹胀满',poorAppetite:'食欲不振',
+        nausea:'恶心',acidReflux:'反酸烧心',dryMouth:'口干',bitterTaste:'口苦',stickyMouth:'口黏腻',
+        nightSweat:'盗汗',spontaneousSweat:'自汗','palmHeat':'手脚心热',coldLimbs:'四肢不温',
+        frequentUrine:'夜尿频多',jointPain:'关节酸痛',muscleTension:'肌肉紧张',
+        forgetfulness:'健忘',dreaminess:'多梦',anxiety:'焦虑',depression:'情绪低落',
+        skinItch:'皮肤瘙痒',vagDryness:'阴道干涩',breastDistension:'乳房胀痛',lowerAbdPain:'小腹胀痛'
+      };
+      return map[s] || s;
+    }).join('、') + (log.otherSymptoms ? '；' + log.otherSymptoms : '') || '-';
+
+    return `
+      <tr>
+        <td>${log.date}</td>
+        <td>${log.time || '-'}</td>
+        <td style="color:#c0392b;font-weight:600;">${log.bpSystolic}</td>
+        <td style="color:#2980b9;font-weight:600;">${log.bpDiastolic}</td>
+        <td>${log.heartRate || '-'}</td>
+        <td><span class="badge ${bpClass}">${bpStatus}</span></td>
+        <td>${tongue}</td>
+        <td>${pulse}</td>
+        <td>${log.isMenstruating === 'yes' ? '经期第' + log.menstrualDay + '天' : '-'}</td>
+        <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${symptoms}</td>
+        <td>${log.todayTreatment || '-'}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-sm" style="background:#667eea;color:white;" onclick="viewAIForLog(${log.id})">🤖 查看AI建议</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteLog(${log.id})">删除</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function getBpStatusText(sys, dia) {
+  if (sys < 90 || dia < 60) return '偏低';
+  if (sys < 120 && dia < 80) return '理想';
+  if (sys < 130 && dia < 85) return '正常高值';
+  if (sys < 140 || dia < 90) return '需关注';
+  if (sys < 160 || dia < 100) return '1级高血压';
+  if (sys < 180 || dia < 110) return '2级高血压';
+  return '3级高血压';
+}
+
+function getBpStatusClass(sys, dia) {
+  if (sys < 90 || dia < 60) return 'badge-info';
+  if (sys < 120 && dia < 80) return 'badge-success';
+  if (sys < 140 && dia < 90) return 'badge-warn';
+  return 'badge-danger';
+}
+
+function deleteLog(id) {
+  if (!confirm('确定删除该条记录吗？此操作不可恢复。')) return;
+  dailyLogs = dailyLogs.filter(l => l.id !== id);
+  localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(dailyLogs));
+  renderHistory();
+  updateCharts();
+}
+
+function filterHistory() {
+  const from = document.getElementById('historyDateFrom').value;
+  const to = document.getElementById('historyDateTo').value;
+  renderHistory(from || null, to || null);
+}
+
+function showAllHistory() {
+  document.getElementById('historyDateFrom').value = '';
+  document.getElementById('historyDateTo').value = new Date().toISOString().split('T')[0];
+  renderHistory();
+}
+
+function clearAllHistory() {
+  if (!confirm('⚠️ 确定清空全部健康记录吗？此操作不可恢复！')) return;
+  if (!confirm('再次确认：清空所有记录？')) return;
+  dailyLogs = [];
+  localStorage.setItem(STORAGE_KEY_LOGS, '[]');
+  renderHistory();
+  updateCharts();
+}
+
+function exportData() {
+  const data = { profile, dailyLogs, reviews, exportDate: new Date().toISOString() };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `health-log-export-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ==================== REVIEWS ====================
+function saveReview(e) {
+  e.preventDefault();
+  const review = {
+    id: Date.now(),
+    method: document.getElementById('reviewMethod').value,
+    rating: parseInt(document.getElementById('reviewRating').value),
+    date: document.getElementById('reviewDate').value,
+    comment: document.getElementById('reviewComment').value,
+    createdAt: new Date().toISOString()
+  };
+  reviews.push(review);
+  reviews.sort((a, b) => new Date(b.date) - new Date(a.date));
+  localStorage.setItem(STORAGE_KEY_REVIEWS, JSON.stringify(reviews));
+  document.getElementById('reviewForm').reset();
+  document.getElementById('reviewDate').value = new Date().toISOString().split('T')[0];
+  renderReviews();
+  alert('✅ 反馈已提交！');
+}
+
+function renderReviews() {
+  const container = document.getElementById('reviewList');
+  if (reviews.length === 0) {
+    container.innerHTML = '<div class="empty-state"><div class="icon">📝</div><p>暂无反馈记录，请在上方添加您的调理反馈。</p></div>';
+    return;
+  }
+
+  const methodNames = {
+    moxibustion: '🔥 艾灸', acupuncture: '📍 针灸', guasha: '💆 刮痧',
+    patentMedicine: '💊 中成药', prescription: '📜 中药方剂'
+  };
+
+  container.innerHTML = reviews.map(r => {
+    const stars = '⭐'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+    return `
+      <div class="review-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong>${methodNames[r.method] || r.method}</strong>
+          <span style="color:#999;font-size:13px;">${r.date}</span>
+        </div>
+        <div class="stars">${stars}</div>
+        <p>${r.comment}</p>
+        <button class="btn btn-sm btn-danger" onclick="deleteReview(${r.id})">删除</button>
+      </div>`;
+  }).join('');
+}
+
+function deleteReview(id) {
+  if (!confirm('确定删除该反馈吗？')) return;
+  reviews = reviews.filter(r => r.id !== id);
+  localStorage.setItem(STORAGE_KEY_REVIEWS, JSON.stringify(reviews));
+  renderReviews();
+}
+
+// ==================== CHARTS ====================
+function updateCharts() {
+  const range = parseInt(document.getElementById('chartRange').value);
+  let logs = [...dailyLogs].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  if (range > 0) {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - range);
+    const cutoffStr = cutoff.toISOString().split('T')[0];
+    logs = logs.filter(l => l.date >= cutoffStr);
+  }
+
+  renderBpChart(logs);
+  renderBpStats(logs);
+  renderSymptomChart(logs);
+}
+
+function renderBpChart(logs) {
+  const ctx = document.getElementById('bpChart').getContext('2d');
+  if (bpChart) bpChart.destroy();
+
+  if (logs.length === 0) {
+    document.getElementById('chartAvg').innerHTML = '<span style="color:#999;">暂无数据</span>';
+    return;
+  }
+
+  const labels = logs.map(l => l.date.slice(5)); // MM-DD
+  const sysData = logs.map(l => l.bpSystolic);
+  const diaData = logs.map(l => l.bpDiastolic);
+
+  // Calculate averages
+  const avgSys = Math.round(sysData.reduce((a,b) => a+b, 0) / sysData.length);
+  const avgDia = Math.round(diaData.reduce((a,b) => a+b, 0) / diaData.length);
+
+  document.getElementById('chartAvg').innerHTML = `
+    平均血压：<span class="bp-sys">${avgSys}</span><span class="bp-unit"> mmHg</span>
+    <span class="bp-sep">/</span>
+    <span class="bp-dia">${avgDia}</span><span class="bp-unit"> mmHg</span>
+    <span style="font-size:14px;color:#999;font-weight:400;margin-left:8px;">（${logs.length}条记录）</span>
+  `;
+
+  bpChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '收缩压 (mmHg)',
+          data: sysData,
+          borderColor: '#c0392b',
+          backgroundColor: 'rgba(192,57,43,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: '#c0392b',
+          tension: 0.3,
+          fill: false
+        },
+        {
+          label: '舒张压 (mmHg)',
+          data: diaData,
+          borderColor: '#2980b9',
+          backgroundColor: 'rgba(41,128,185,0.1)',
+          borderWidth: 2,
+          pointRadius: 4,
+          pointBackgroundColor: '#2980b9',
+          tension: 0.3,
+          fill: false
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom' },
+        annotation: false
+      },
+      scales: {
+        y: {
+          min: 40,
+          max: 220,
+          ticks: { stepSize: 10 }
+        }
+      }
+    }
+  });
+}
+
+function renderBpStats(logs) {
+  const container = document.getElementById('bpStats');
+  if (logs.length === 0) {
+    container.innerHTML = '<p style="color:#999;">暂无数据，请先在"每日记录"中添加血压数据。</p>';
+    return;
+  }
+
+  const sysData = logs.map(l => l.bpSystolic);
+  const diaData = logs.map(l => l.bpDiastolic);
+
+  const avgSys = Math.round(sysData.reduce((a,b) => a+b, 0) / sysData.length);
+  const avgDia = Math.round(diaData.reduce((a,b) => a+b, 0) / diaData.length);
+  const maxSys = Math.max(...sysData);
+  const maxDia = Math.max(...diaData);
+  const minSys = Math.min(...sysData);
+  const minDia = Math.min(...diaData);
+
+  // Count by status
+  let ideal = 0, normal = 0, grade1 = 0, grade2 = 0, grade3 = 0;
+  logs.forEach(l => {
+    if (l.bpSystolic < 120 && l.bpDiastolic < 80) ideal++;
+    else if (l.bpSystolic < 140 && l.bpDiastolic < 90) normal++;
+    else if (l.bpSystolic < 160 && l.bpDiastolic < 100) grade1++;
+    else if (l.bpSystolic < 180 && l.bpDiastolic < 110) grade2++;
+    else grade3++;
+  });
+
+  container.innerHTML = `
+    <div class="form-row">
+      <div style="flex:1;min-width:140px;text-align:center;padding:12px;background:#e8f5e9;border-radius:8px;">
+        <div style="font-size:12px;color:#666;">平均收缩压</div>
+        <div style="font-size:24px;font-weight:700;color:#c0392b;">${avgSys}</div>
+        <div style="font-size:12px;color:#999;">mmHg</div>
+      </div>
+      <div style="flex:1;min-width:140px;text-align:center;padding:12px;background:#e3f2fd;border-radius:8px;">
+        <div style="font-size:12px;color:#666;">平均舒张压</div>
+        <div style="font-size:24px;font-weight:700;color:#2980b9;">${avgDia}</div>
+        <div style="font-size:12px;color:#999;">mmHg</div>
+      </div>
+      <div style="flex:1;min-width:140px;text-align:center;padding:12px;background:#fff3e0;border-radius:8px;">
+        <div style="font-size:12px;color:#666;">最高血压</div>
+        <div style="font-size:24px;font-weight:700;color:#e65100;">${maxSys}/${maxDia}</div>
+        <div style="font-size:12px;color:#999;">mmHg</div>
+      </div>
+      <div style="flex:1;min-width:140px;text-align:center;padding:12px;background:#fce4ec;border-radius:8px;">
+        <div style="font-size:12px;color:#666;">最低血压</div>
+        <div style="font-size:24px;font-weight:700;color:#880e4f;">${minSys}/${minDia}</div>
+        <div style="font-size:12px;color:#999;">mmHg</div>
+      </div>
+    </div>
+    <div class="tag-list" style="margin-top:12px;">
+      <span class="badge badge-success">✅ 理想：${ideal}次</span>
+      <span class="badge badge-warn">🟡 正常高值：${normal}次</span>
+      <span class="badge badge-warn">🟠 1级高血压：${grade1}次</span>
+      <span class="badge badge-danger">🔴 2级高血压：${grade2}次</span>
+      <span class="badge badge-danger">🚨 3级高血压：${grade3}次</span>
+    </div>
+  `;
+}
+
+function renderSymptomChart(logs) {
+  const ctx = document.getElementById('symptomChart').getContext('2d');
+  if (symptomChart) symptomChart.destroy();
+
+  if (logs.length === 0) return;
+
+  const count = {};
+  logs.forEach(l => {
+    if (l.symptoms) l.symptoms.forEach(s => {
+      count[s] = (count[s] || 0) + 1;
+    });
+  });
+
+  const nameMap = {headache:'头痛',dizziness:'头晕',bloating:'后背膀胱经胀',insomnia:'失眠',hotflash:'潮热盗汗',palpitation:'心悸',irritability:'烦躁易怒',fatigue:'乏力',edema:'水肿',tinnitus:'耳鸣',backpain:'腰酸背痛',dryeye:'眼干',numbness:'肢体麻木',constipation:'便秘',diarrhea:'便溏'};
+
+  const entries = Object.entries(count).sort((a,b) => b[1] - a[1]);
+  if (entries.length === 0) return;
+
+  symptomChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: entries.map(e => nameMap[e[0]] || e[0]),
+      datasets: [{
+        label: '出现次数',
+        data: entries.map(e => e[1]),
+        backgroundColor: entries.map((_, i) => {
+          const colors = ['#c0392b','#e67e22','#f39c12','#27ae60','#2980b9','#8e44ad','#16a085','#d35400','#2c3e50','#7f8c8d','#c0392b','#e67e22','#f39c12','#27ae60','#2980b9'];
+          return colors[i % colors.length];
+        }),
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: 'y',
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: {
+          ticks: { stepSize: 1, precision: 0 }
+        }
+      }
+    }
+  });
+}
+
+// ==================== DEEPSEEK API ====================
+let apiSettings = JSON.parse(localStorage.getItem(STORAGE_KEY_API) || 'null');
+
+function loadApiSettings() {
+  if (apiSettings) {
+    document.getElementById('apiKey').value = apiSettings.apiKey || '';
+    document.getElementById('aiModel').value = apiSettings.model || 'deepseek-chat';
+  }
+}
+
+function openSettings() {
+  loadApiSettings();
+  document.getElementById('settingsModal').classList.add('show');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('show');
+  document.getElementById('apiTestResult').innerHTML = '';
+}
+
+function toggleApiKeyVisibility() {
+  const el = document.getElementById('apiKey');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function saveApiSettings() {
+  apiSettings = {
+    apiKey: document.getElementById('apiKey').value.trim(),
+    model: document.getElementById('aiModel').value
+  };
+  localStorage.setItem(STORAGE_KEY_API, JSON.stringify(apiSettings));
+  alert('✅ API 设置已保存！');
+  closeSettings();
+}
+
+function clearApiSettings() {
+  if (!confirm('确定清除 API Key 吗？')) return;
+  apiSettings = null;
+  localStorage.removeItem(STORAGE_KEY_API);
+  document.getElementById('apiKey').value = '';
+  alert('API Key 已清除');
+  closeSettings();
+}
+
+async function testApiConnection() {
+  const key = document.getElementById('apiKey').value.trim();
+  if (!key) {
+    document.getElementById('apiTestResult').innerHTML = '<div class="ai-error">请先输入 API Key</div>';
+    return;
+  }
+  document.getElementById('apiTestResult').innerHTML = '<div class="spinner"></div> 正在测试连接...';
+  try {
+    const resp = await fetch('https://api.deepseek.com/v1/models', {
+      headers: { 'Authorization': `Bearer ${key}` }
+    });
+    if (resp.ok) {
+      document.getElementById('apiTestResult').innerHTML = '<div class="alert alert-success">✅ 连接成功！AI API 可用。</div>';
+    } else {
+      const err = await resp.json();
+      document.getElementById('apiTestResult').innerHTML = `<div class="ai-error">❌ 连接失败：${err.error?.message || resp.status}</div>`;
+    }
+  } catch(e) {
+    document.getElementById('apiTestResult').innerHTML = `<div class="ai-error">❌ 网络错误：${e.message}</div>`;
+  }
+}
+
+function buildPatientDataForAI() {
+  if (!profile) return null;
+
+  // Collect recent logs (last 14 days)
+  const recentLogs = [...dailyLogs]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .slice(0, 14)
+    .reverse();
+
+  // BP stats
+  const bpLogs = recentLogs.filter(l => l.bpSystolic && l.bpDiastolic);
+  let bpInfo = '无血压数据';
+  if (bpLogs.length > 0) {
+    const avgSys = Math.round(bpLogs.reduce((s, l) => s + l.bpSystolic, 0) / bpLogs.length);
+    const avgDia = Math.round(bpLogs.reduce((s, l) => s + l.bpDiastolic, 0) / bpLogs.length);
+    const maxSys = Math.max(...bpLogs.map(l => l.bpSystolic));
+    const maxDia = Math.max(...bpLogs.map(l => l.bpDiastolic));
+    const minSys = Math.min(...bpLogs.map(l => l.bpSystolic));
+    const minDia = Math.min(...bpLogs.map(l => l.bpDiastolic));
+    bpInfo = `共${bpLogs.length}次记录，平均${avgSys}/${avgDia}mmHg，范围${minSys}-${maxSys}/${minDia}-${maxDia}mmHg`;
+  }
+
+  // Recent symptoms
+  const symptomMap = {
+    headache:'头痛',dizziness:'头晕',bloating:'后背膀胱经胀',insomnia:'失眠',hotflash:'潮热盗汗',
+    palpitation:'心悸',irritability:'烦躁易怒',fatigue:'乏力',edema:'水肿',tinnitus:'耳鸣',
+    backpain:'腰酸背痛',dryeye:'眼干',numbness:'肢体麻木',constipation:'便秘',diarrhea:'便溏',
+    chestDistress:'胸闷',shortBreath:'气短',distention:'脘腹胀满',poorAppetite:'食欲不振',
+    nausea:'恶心',acidReflux:'反酸烧心',dryMouth:'口干',bitterTaste:'口苦',stickyMouth:'口黏腻',
+    nightSweat:'盗汗',spontaneousSweat:'自汗',palmHeat:'手脚心热',coldLimbs:'四肢不温',
+    frequentUrine:'夜尿频多',jointPain:'关节酸痛',muscleTension:'肌肉紧张',
+    forgetfulness:'健忘',dreaminess:'多梦',anxiety:'焦虑',depression:'情绪低落',
+    skinItch:'皮肤瘙痒',vagDryness:'阴道干涩',breastDistension:'乳房胀痛',lowerAbdPain:'小腹胀痛'
+  };
+  const allSymptoms = new Set();
+  recentLogs.forEach(l => {
+    if (l.symptoms) l.symptoms.forEach(s => allSymptoms.add(symptomMap[s] || s));
+    if (l.otherSymptoms) allSymptoms.add(l.otherSymptoms);
+  });
+
+  // Recent tongue
+  const tongueLogs = recentLogs.filter(l => l.tongueBody || l.tongueShape || l.tongueCoatingColor);
+  const tongueInfo = tongueLogs.map(l => {
+    const parts = [l.tongueBody, l.tongueShape, l.tongueCoatingColor ? l.tongueCoatingColor+'苔' : '', l.tongueCoatingThickness].filter(Boolean);
+    return `${l.date}: ${parts.join('、') || '未记录'}`;
+  }).join('; ') || '未记录';
+
+  // Recent pulse
+  const pulseLogs = recentLogs.filter(l => l.pulseSummary || l.pulseDepth || l.pulseRate);
+  const pulseInfo = pulseLogs.map(l => {
+    return `${l.date}: ${l.pulseSummary || [l.pulseDepth, l.pulseRate, l.pulseShape, l.pulseForce].filter(Boolean).join('') || '未记录'}`;
+  }).join('; ') || '未记录';
+
+  // Menstrual info
+  const menstrualLogs = recentLogs.filter(l => l.isMenstruating === 'yes');
+  let menstrualInfo = '近期无经期记录';
+  if (menstrualLogs.length > 0) {
+    menstrualInfo = menstrualLogs.map(l =>
+      `${l.date}: 第${l.menstrualDay}天，量${l.menstrualVolume||'?'}，色${l.menstrualColor||'?'}，血块${l.hasBloodClot||'?'}，${l.menstrualSymptoms||''}`
+    ).join('; ');
+  }
+
+  // Build comprehensive patient data
+  const genderLabel = profile.gender === 'female' ? '女' : '男';
+  const menstrualStatusLabel = {
+    regular:'规律', irregular:'不规律', perimenopause:'围经期（更年期前后）',
+    menopause:'已绝经', postmenopause:'绝经后'
+  };
+
+  return {
+    name: profile.name || '未填写',
+    age: profile.age || '未填写',
+    gender: genderLabel,
+    menstrualStatus: menstrualStatusLabel[profile.menstrualStatus] || '未填写',
+    lastMenstrualDate: profile.lastMenstrualDate || '未填写',
+    medicalHistory: profile.medicalHistory || '未填写',
+    allergy: profile.allergy || '未填写',
+    // Baseline
+    baselineTongue: [
+      profile.baselineTongueBody, profile.baselineTongueShape,
+      profile.baselineCoatingColor, profile.baselineCoatingThickness,
+      profile.baselineSublingualVein ? '舌下络脉:'+profile.baselineSublingualVein : ''
+    ].filter(Boolean).join('、') || '未填写',
+    baselinePulse: profile.baselinePulseSummary || [
+      profile.baselinePulseDepth, profile.baselinePulseRate,
+      profile.baselinePulseShape, profile.baselinePulseForce,
+      profile.baselinePulseFeatures ? profile.baselinePulseFeatures.join('、') : ''
+    ].filter(Boolean).join('') || '未填写',
+    // Dynamic data
+    bpInfo,
+    tongueInfo,
+    pulseInfo,
+    allSymptoms: [...allSymptoms].join('、') || '无',
+    menstrualInfo,
+    recentTreatments: recentLogs.filter(l => l.todayTreatment).map(l => `${l.date}: ${l.todayTreatment}`).join('; ') || '无',
+    recentDiets: recentLogs.filter(l => l.dietLog).slice(0, 7).map(l => `${l.date}: ${l.dietLog}`).join('; ') || '未记录'
+  };
+}
+
+function buildAIPrompt(patientData) {
+  return `请根据以下患者信息，进行中医辨证论治，给出完整调理方案。
+
+## 患者基本信息
+- 姓名：${patientData.name}
+- 年龄：${patientData.age}岁
+- 性别：${patientData.gender}
+- 月经状态：${patientData.menstrualStatus}
+- 末次月经：${patientData.lastMenstrualDate}
+- 既往病史：${patientData.medicalHistory}
+- 过敏史：${patientData.allergy}
+
+## 舌诊基线
+${patientData.baselineTongue}
+
+## 脉诊基线
+${patientData.baselinePulse}
+
+## 近期血压情况
+${patientData.bpInfo}
+
+## 近期舌象变化
+${patientData.tongueInfo}
+
+## 近期脉象变化
+${patientData.pulseInfo}
+
+## 近期症状
+${patientData.allSymptoms}
+
+## 近期月经情况
+${patientData.menstrualInfo}
+
+## 近期调理与用药
+${patientData.recentTreatments}
+
+## 近期饮食
+${patientData.recentDiets}
+
+---
+请按以下格式输出调理方案（使用Markdown格式，结构清晰）：
+
+### 一、辨证分析
+（包括主证、兼证、证候分析，引用具体舌脉症状依据）
+
+### 二、治疗原则
+
+### 三、艾灸方案
+（必须包含：主穴+配穴的具体穴位名称、定位、灸法、时间、疗程、注意事项）
+
+### 四、针灸方案
+（必须包含：主穴+配穴的具体穴位名称、针法补泻、留针时间、频次、注意事项）
+
+### 五、刮痧方案
+（必须包含：具体部位、经络、操作方法、频次、注意事项）
+
+### 六、中成药推荐
+（必须包含：具体药名、功效、用法用量、使用策略）
+
+### 七、推荐方剂
+（必须包含：方名、组成药物及剂量、方解、用法、加减建议）
+
+### 八、生活方式调理建议
+（饮食、运动、情志、睡眠等具体建议）
+
+### 九、方案综合点评
+（对该方案整体合理性及注意事项进行专业点评）`;
+}
+
+async function generateAIPlan() {
+  if (!apiSettings || !apiSettings.apiKey) {
+    document.getElementById('aiResultContainer').innerHTML = `
+      <div class="ai-error">
+        ⚠️ 请先配置 AI API Key。点击右上角「⚙️ API设置」按钮进行配置。
+        <br>获取 Key：<a href="https://platform.deepseek.com/api_keys" target="_blank">https://platform.deepseek.com/api_keys</a>
+      </div>`;
+    return;
+  }
+
+  const patientData = buildPatientDataForAI();
+  if (!patientData) {
+    document.getElementById('aiResultContainer').innerHTML = `
+      <div class="ai-error">⚠️ 请先在「个人档案」中填写基本信息并保存。</div>`;
+    return;
+  }
+
+  // Show loading
+  const btn = document.getElementById('btnGenerate');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> AI正在辨证分析中...（约10-30秒）';
+  document.getElementById('aiResultContainer').innerHTML = `
+    <div style="text-align:center;padding:24px;color:#666;">
+      <div class="spinner" style="width:40px;height:40px;border-width:4px;margin-bottom:12px;"></div>
+      <p>🤖 AI 正在分析您的四诊数据...</p>
+      <p style="font-size:12px;color:#999;">综合舌诊、脉诊、症状、血压、经期等信息进行辨证</p>
+    </div>`;
+
+  try {
+    const systemPrompt = `你是一位资深中医专家，拥有30年临床经验，精通：
+- 中医四诊合参（望闻问切）、辨证论治
+- 妇科（尤其围经期综合征、月经病）
+- 内科（高血压、失眠、脾胃病等慢性病管理）
+- 针灸、艾灸、刮痧等外治法
+- 中药方剂学（经方、时方）
+- 现代医学基础知识
+
+你的回答必须专业、具体、可操作。穴位必须标注国际代码（如ST36、LR3等）。方剂必须写明具体克数。中成药必须写明具体用法。所有建议必须结合患者的具体舌脉症状进行个性化调整。
+
+用中文输出，使用Markdown格式。`;
+
+    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiSettings.apiKey}`
+      },
+      body: JSON.stringify({
+        model: apiSettings.model || 'deepseek-chat',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: buildAIPrompt(patientData) }
+        ],
+        temperature: 0.3,
+        max_tokens: 4096,
+        stream: false
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const aiText = data.choices[0]?.message?.content || '';
+
+    if (!aiText) throw new Error('AI 未返回内容');
+
+    // Render the AI response as markdown-like HTML
+    const html = renderAIResponse(aiText, patientData);
+    document.getElementById('aiResultContainer').innerHTML = html;
+
+  } catch(e) {
+    document.getElementById('aiResultContainer').innerHTML = `
+      <div class="ai-error">
+        <strong>❌ AI 生成失败：</strong>${e.message}
+        <br><br>可能的原因：
+        <br>• API Key 无效或已过期
+        <br>• 网络连接问题（需要科学上网？）
+        <br>• API 额度不足
+        <br><br>请检查 API 设置或稍后重试。静态调理方案仍可使用。
+      </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🤖 开始AI辨证生成方案';
+  }
+}
+
+function renderAIResponse(text, patientData) {
+  // Convert markdown-style to HTML
+  let html = text
+    // Headers
+    .replace(/### (.*?)(?:\n|$)/g, '<h3 style="color:#5D3A1A;margin:16px 0 8px;font-size:16px;">$1</h3>')
+    .replace(/## (.*?)(?:\n|$)/g, '<h3 style="color:#5D3A1A;margin:16px 0 8px;font-size:16px;">$1</h3>')
+    .replace(/# (.*?)(?:\n|$)/g, '<h2 style="color:#8B4513;margin:16px 0 8px;">$1</h2>')
+    // Bold
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    // Lists
+    .replace(/^- (.*?)(?:\n|$)/gm, '<li>$1</li>')
+    // Numbered lists
+    .replace(/^\d+\.\s(.*?)(?:\n|$)/gm, '<li>$1</li>')
+    // Newlines to <br> or </p>
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+
+  // Wrap list items in ul
+  html = html.replace(/((?:<li>.*?<\/li>\s*)+)/g, '<ul style="margin:8px 0 8px 20px;line-height:2;">$1</ul>');
+
+  return `
+    <div class="ai-result-card" style="margin-top:20px;">
+      <div class="ai-label">🤖 AI 辨证生成 · ${new Date().toLocaleString('zh-CN')}</div>
+      <div style="margin-top:12px;line-height:1.8;">
+        ${html}
+      </div>
+      <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid #e0e0e0;padding-top:12px;">
+        <button class="btn btn-sm btn-outline" onclick="copyAIResult()">📋 复制方案</button>
+        <button class="btn btn-sm btn-accent" onclick="saveAIResult()">💾 保存此方案</button>
+        <button class="btn btn-sm btn-outline" onclick="regenerateAIPlan()">🔄 重新生成</button>
+      </div>
+      <p style="font-size:11px;color:#999;margin-top:12px;">
+        ⚠️ AI 生成方案仅供参考，具体用药和治疗请在执业中医师指导下进行。
+        此方案基于患者「${patientData.name}」的数据生成，日期：${new Date().toLocaleDateString('zh-CN')}。
+      </p>
+    </div>`;
+
+  // Store raw AI text for copy/save
+  document.getElementById('aiResultContainer').dataset.rawText = text;
+  document.getElementById('aiResultContainer').dataset.patientName = patientData.name;
+}
+
+function copyAIResult() {
+  const text = document.getElementById('aiResultContainer').dataset.rawText;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    alert('✅ 方案已复制到剪贴板！');
+  }).catch(() => {
+    alert('复制失败，请手动选择文字复制。');
+  });
+}
+
+function saveAIResult() {
+  const text = document.getElementById('aiResultContainer').dataset.rawText;
+  const name = document.getElementById('aiResultContainer').dataset.patientName || '患者';
+  if (!text) return;
+  const blob = new Blob([text], {type: 'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AI调理方案_${name}_${new Date().toISOString().split('T')[0]}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('✅ 方案已下载保存！');
+}
+
+function regenerateAIPlan() {
+  document.getElementById('aiResultContainer').innerHTML = '';
+  generateAIPlan();
+}
+
+// ==================== AI HISTORY VIEW ====================
+let currentAIHistoryLogId = null;
+let currentAIHistoryRawText = '';
+
+function viewAIForLog(logId) {
+  if (!apiSettings || !apiSettings.apiKey) {
+    alert('⚠️ 请先配置 AI API Key。点击右上角「⚙️ API设置」按钮进行配置。');
+    return;
+  }
+
+  // Find the specific log
+  const targetLog = dailyLogs.find(l => l.id === logId);
+  if (!targetLog) {
+    alert('未找到该条记录');
+    return;
+  }
+
+  currentAIHistoryLogId = logId;
+  currentAIHistoryRawText = '';
+
+  // Show modal with loading
+  document.getElementById('aiHistoryMeta').innerHTML = `
+    📅 基于 <strong>${targetLog.date}</strong> 及之前的数据生成调理建议
+  `;
+  document.getElementById('aiHistoryContent').innerHTML = `
+    <div style="text-align:center;padding:24px;color:#666;">
+      <div class="spinner" style="width:40px;height:40px;border-width:4px;margin-bottom:12px;"></div>
+      <p>🤖 AI 正在根据该时间点的四诊数据辨证分析...</p>
+      <p style="font-size:12px;color:#999;">综合截止 ${targetLog.date} 的所有舌诊、脉诊、症状、血压数据</p>
+    </div>
+  `;
+  document.getElementById('aiHistoryModal').classList.add('show');
+
+  // Build patient data using logs up to and including the target date
+  const patientData = buildHistoricalPatientData(targetLog.date);
+  if (!patientData) {
+    document.getElementById('aiHistoryContent').innerHTML = `
+      <div class="ai-error">⚠️ 请先在「个人档案」中填写基本信息并保存。</div>`;
+    return;
+  }
+
+  // Call AI
+  generateAIForHistory(patientData, targetLog.date);
+}
+
+async function generateAIForHistory(patientData, targetDate) {
+  try {
+    const systemPrompt = `你是一位资深中医专家，拥有30年临床经验，精通：
+- 中医四诊合参（望闻问切）、辨证论治
+- 妇科（尤其围经期综合征、月经病）
+- 内科（高血压、失眠、脾胃病等慢性病管理）
+- 针灸、艾灸、刮痧等外治法
+- 中药方剂学（经方、时方）
+- 现代医学基础知识
+
+你的回答必须专业、具体、可操作。穴位必须标注国际代码（如ST36、LR3等）。方剂必须写明具体克数。中成药必须写明具体用法。所有建议必须结合患者的具体舌脉症状进行个性化调整。
+
+用中文输出，使用Markdown格式。`;
+
+    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiSettings.apiKey}`
+      },
+      body: JSON.stringify({
+        model: apiSettings.model || 'deepseek-chat',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: buildAIPrompt(patientData) }
+        ],
+        temperature: 0.3,
+        max_tokens: 4096,
+        stream: false
+      })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.error?.message || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+    const aiText = data.choices[0]?.message?.content || '';
+
+    if (!aiText) throw new Error('AI 未返回内容');
+
+    currentAIHistoryRawText = aiText;
+    const html = renderAIHistoryResponse(aiText, patientData, targetDate);
+    document.getElementById('aiHistoryContent').innerHTML = html;
+
+  } catch(e) {
+    document.getElementById('aiHistoryContent').innerHTML = `
+      <div class="ai-error">
+        <strong>❌ AI 生成失败：</strong>${e.message}
+        <br><br>可能的原因：
+        <br>• API Key 无效或已过期
+        <br>• 网络连接问题
+        <br>• API 额度不足
+        <br><br>请检查 API 设置或稍后重试。
+      </div>`;
+  }
+}
+
+function buildHistoricalPatientData(targetDate) {
+  if (!profile) return null;
+
+  // Get logs up to and including targetDate
+  const relevantLogs = [...dailyLogs]
+    .filter(l => l.date <= targetDate)
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  const recentLogs = relevantLogs.slice(0, 14).reverse();
+
+  // BP stats
+  const bpLogs = recentLogs.filter(l => l.bpSystolic && l.bpDiastolic);
+  let bpInfo = '无血压数据';
+  if (bpLogs.length > 0) {
+    const avgSys = Math.round(bpLogs.reduce((s, l) => s + l.bpSystolic, 0) / bpLogs.length);
+    const avgDia = Math.round(bpLogs.reduce((s, l) => s + l.bpDiastolic, 0) / bpLogs.length);
+    const maxSys = Math.max(...bpLogs.map(l => l.bpSystolic));
+    const maxDia = Math.max(...bpLogs.map(l => l.bpDiastolic));
+    const minSys = Math.min(...bpLogs.map(l => l.bpSystolic));
+    const minDia = Math.min(...bpLogs.map(l => l.bpDiastolic));
+    bpInfo = `共${bpLogs.length}次记录，平均${avgSys}/${avgDia}mmHg，范围${minSys}-${maxSys}/${minDia}-${maxDia}mmHg`;
+  }
+
+  // Recent symptoms
+  const symptomMap = {
+    headache:'头痛',dizziness:'头晕',bloating:'后背膀胱经胀',insomnia:'失眠',hotflash:'潮热盗汗',
+    palpitation:'心悸',irritability:'烦躁易怒',fatigue:'乏力',edema:'水肿',tinnitus:'耳鸣',
+    backpain:'腰酸背痛',dryeye:'眼干',numbness:'肢体麻木',constipation:'便秘',diarrhea:'便溏',
+    chestDistress:'胸闷',shortBreath:'气短',distention:'脘腹胀满',poorAppetite:'食欲不振',
+    nausea:'恶心',acidReflux:'反酸烧心',dryMouth:'口干',bitterTaste:'口苦',stickyMouth:'口黏腻',
+    nightSweat:'盗汗',spontaneousSweat:'自汗',palmHeat:'手脚心热',coldLimbs:'四肢不温',
+    frequentUrine:'夜尿频多',jointPain:'关节酸痛',muscleTension:'肌肉紧张',
+    forgetfulness:'健忘',dreaminess:'多梦',anxiety:'焦虑',depression:'情绪低落',
+    skinItch:'皮肤瘙痒',vagDryness:'阴道干涩',breastDistension:'乳房胀痛',lowerAbdPain:'小腹胀痛'
+  };
+  const allSymptoms = new Set();
+  recentLogs.forEach(l => {
+    if (l.symptoms) l.symptoms.forEach(s => allSymptoms.add(symptomMap[s] || s));
+    if (l.otherSymptoms) allSymptoms.add(l.otherSymptoms);
+  });
+
+  // Recent tongue
+  const tongueLogs = recentLogs.filter(l => l.tongueBody || l.tongueShape || l.tongueCoatingColor);
+  const tongueInfo = tongueLogs.map(l => {
+    const parts = [l.tongueBody, l.tongueShape, l.tongueCoatingColor ? l.tongueCoatingColor+'苔' : '', l.tongueCoatingThickness].filter(Boolean);
+    return `${l.date}: ${parts.join('、') || '未记录'}`;
+  }).join('; ') || '未记录';
+
+  // Recent pulse
+  const pulseLogs = recentLogs.filter(l => l.pulseSummary || l.pulseDepth || l.pulseRate);
+  const pulseInfo = pulseLogs.map(l => {
+    return `${l.date}: ${l.pulseSummary || [l.pulseDepth, l.pulseRate, l.pulseShape, l.pulseForce].filter(Boolean).join('') || '未记录'}`;
+  }).join('; ') || '未记录';
+
+  // Menstrual info
+  const menstrualLogs = recentLogs.filter(l => l.isMenstruating === 'yes');
+  let menstrualInfo = '近期无经期记录';
+  if (menstrualLogs.length > 0) {
+    menstrualInfo = menstrualLogs.map(l =>
+      `${l.date}: 第${l.menstrualDay}天，量${l.menstrualVolume||'?'}，色${l.menstrualColor||'?'}，血块${l.hasBloodClot||'?'}，${l.menstrualSymptoms||''}`
+    ).join('; ');
+  }
+
+  const genderLabel = profile.gender === 'female' ? '女' : '男';
+  const menstrualStatusLabel = {
+    regular:'规律', irregular:'不规律', perimenopause:'围经期（更年期前后）',
+    menopause:'已绝经', postmenopause:'绝经后'
+  };
+
+  return {
+    name: profile.name || '未填写',
+    age: profile.age || '未填写',
+    gender: genderLabel,
+    menstrualStatus: menstrualStatusLabel[profile.menstrualStatus] || '未填写',
+    lastMenstrualDate: profile.lastMenstrualDate || '未填写',
+    medicalHistory: profile.medicalHistory || '未填写',
+    allergy: profile.allergy || '未填写',
+    baselineTongue: [
+      profile.baselineTongueBody, profile.baselineTongueShape,
+      profile.baselineCoatingColor, profile.baselineCoatingThickness,
+      profile.baselineSublingualVein ? '舌下络脉:'+profile.baselineSublingualVein : ''
+    ].filter(Boolean).join('、') || '未填写',
+    baselinePulse: profile.baselinePulseSummary || [
+      profile.baselinePulseDepth, profile.baselinePulseRate,
+      profile.baselinePulseShape, profile.baselinePulseForce,
+      profile.baselinePulseFeatures ? profile.baselinePulseFeatures.join('、') : ''
+    ].filter(Boolean).join('') || '未填写',
+    bpInfo,
+    tongueInfo,
+    pulseInfo,
+    allSymptoms: [...allSymptoms].join('、') || '无',
+    menstrualInfo,
+    recentTreatments: recentLogs.filter(l => l.todayTreatment).map(l => `${l.date}: ${l.todayTreatment}`).join('; ') || '无',
+    recentDiets: recentLogs.filter(l => l.dietLog).slice(0, 7).map(l => `${l.date}: ${l.dietLog}`).join('; ') || '未记录'
+  };
+}
+
+function renderAIHistoryResponse(text, patientData, targetDate) {
+  let html = text
+    .replace(/### (.*?)(?:\n|$)/g, '<h3 style="color:#5D3A1A;margin:16px 0 8px;font-size:16px;">$1</h3>')
+    .replace(/## (.*?)(?:\n|$)/g, '<h3 style="color:#5D3A1A;margin:16px 0 8px;font-size:16px;">$1</h3>')
+    .replace(/# (.*?)(?:\n|$)/g, '<h2 style="color:#8B4513;margin:16px 0 8px;">$1</h2>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/^- (.*?)(?:\n|$)/gm, '<li>$1</li>')
+    .replace(/^\d+\.\s(.*?)(?:\n|$)/gm, '<li>$1</li>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/\n/g, '<br>');
+
+  html = html.replace(/((?:<li>.*?<\/li>\s*)+)/g, '<ul style="margin:8px 0 8px 20px;line-height:2;">$1</ul>');
+
+  return `
+    <div class="ai-result-card">
+      <div class="ai-label">🤖 基于 ${targetDate} 及之前的数据生成</div>
+      <div style="margin-top:12px;line-height:1.8;">
+        ${html}
+      </div>
+      <p style="font-size:11px;color:#999;margin-top:12px;">
+        ⚠️ AI 生成方案仅供参考，具体用药和治疗请在执业中医师指导下进行。
+        此方案基于患者「${patientData.name}」截止 ${targetDate} 的数据生成。
+      </p>
+    </div>`;
+}
+
+function closeAIHistory() {
+  document.getElementById('aiHistoryModal').classList.remove('show');
+}
+
+function copyAIHistory() {
+  if (!currentAIHistoryRawText) return;
+  navigator.clipboard.writeText(currentAIHistoryRawText).then(() => {
+    alert('✅ 方案已复制到剪贴板！');
+  }).catch(() => {
+    alert('复制失败，请手动选择文字复制。');
+  });
+}
+
+function saveAIHistory() {
+  if (!currentAIHistoryRawText) return;
+  const name = profile?.name || '患者';
+  const targetLog = dailyLogs.find(l => l.id === currentAIHistoryLogId);
+  const dateStr = targetLog ? targetLog.date : new Date().toISOString().split('T')[0];
+  const blob = new Blob([currentAIHistoryRawText], {type: 'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `AI调理方案_${name}_${dateStr}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  alert('✅ 方案已下载保存！');
+}
+
+function regenerateAIHistory() {
+  const targetLog = dailyLogs.find(l => l.id === currentAIHistoryLogId);
+  if (!targetLog) return;
+  const patientData = buildHistoricalPatientData(targetLog.date);
+  if (!patientData) return;
+  document.getElementById('aiHistoryContent').innerHTML = `
+    <div style="text-align:center;padding:24px;color:#666;">
+      <div class="spinner" style="width:40px;height:40px;border-width:4px;margin-bottom:12px;"></div>
+      <p>🤖 AI 正在重新辨证分析...</p>
+    </div>`;
+  generateAIForHistory(patientData, targetLog.date);
+}
+
+// Close modals on overlay click
+document.addEventListener('click', function(e) {
+  if (e.target.id === 'settingsModal') closeSettings();
+  if (e.target.id === 'aiHistoryModal') closeAIHistory();
+});
+
+// ==================== INITIAL LOAD ====================
+toggleFemaleFields();
+renderHistory();
+renderReviews();
+loadApiSettings();
+</script>
+</body>
+</html>
